@@ -9614,8 +9614,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0d77fda6c744f14aa8a835839b87a13, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  radius: 0.97878295
-  length: 1.0000001
+  radius: 0.978783
+  length: 4
   useBeltMode: 0
   beltLength: 10
   maxSquish: 0.5
@@ -10469,7 +10469,7 @@ Transform:
   m_GameObject: {fileID: 1569743079071173769}
   serializedVersion: 2
   m_LocalRotation: {x: 0.21949826, y: 0.7567978, z: 0.31347603, w: -0.5299156}
-  m_LocalPosition: {x: -0.2198, y: -0.4453, z: 0.0079}
+  m_LocalPosition: {x: -0.233, y: -0.445, z: 0.046}
   m_LocalScale: {x: 0.9999995, y: 0.99999964, z: 0.99999976}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10488,7 +10488,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   radius: 3
-  length: 1.9940953
+  length: 5
   useBeltMode: 0
   beltLength: 10
   maxSquish: 2
@@ -10513,6 +10513,14 @@ MonoBehaviour:
     reversed: 0
     multiplier: 1
   - model: {fileID: 4720914872494655089}
+    jointAxis: 2
+    reversed: 0
+    multiplier: 1
+  - model: {fileID: 2310944649611804771}
+    jointAxis: 2
+    reversed: 0
+    multiplier: 1
+  - model: {fileID: 4731288699788659230}
     jointAxis: 2
     reversed: 0
     multiplier: 1
@@ -15418,7 +15426,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   radius: 0.97878295
-  length: 1.0000001
+  length: 4
   useBeltMode: 0
   beltLength: 10
   maxSquish: 0.5
@@ -15968,7 +15976,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   radius: 0.97878295
-  length: 1.0000001
+  length: 4
   useBeltMode: 0
   beltLength: 10
   maxSquish: 0.5
@@ -18193,7 +18201,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   radius: 0.9965109
-  length: 3.4999988
+  length: 4
   useBeltMode: 0
   beltLength: 10
   maxSquish: 0.5
@@ -21035,93 +21043,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &3253971878534477726
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2491762250709274676}
-  - component: {fileID: 4969232137040976331}
-  m_Layer: 0
-  m_Name: Shooter Wheel (1)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2491762250709274676
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3253971878534477726}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.21949826, y: 0.7567978, z: 0.31347603, w: -0.5299156}
-  m_LocalPosition: {x: -0.237, y: -0.4453, z: 0.0551}
-  m_LocalScale: {x: 0.9999995, y: 0.99999964, z: 0.99999976}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8985590821609721915}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4969232137040976331
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3253971878534477726}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c0d77fda6c744f14aa8a835839b87a13, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  radius: 3
-  length: 1.9940953
-  useBeltMode: 0
-  beltLength: 10
-  maxSquish: 2
-  coreFriction: 1
-  coreBounce: 0
-  rpm: -3500
-  compressionStiffness: 3000
-  compressionDamping: 150
-  scrubForces: 0
-  motorSlipResponse: 0.15
-  frictionCoupledToNormal: 1
-  frictionCoefficient: 3
-  oppositeReaction: 1
-  ignoreLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  motor: 4
-  ignoreDefaultMaxRpm: 0
-  models:
-  - model: {fileID: 4904408900837586271}
-    jointAxis: 2
-    reversed: 0
-    multiplier: 1
-  - model: {fileID: 4720914872494655089}
-    jointAxis: 2
-    reversed: 0
-    multiplier: 1
-  rollerSound: {fileID: 0}
-  playbackSpeed: 1
-  pitchMultiplier: 0.0005
-  movementAudioPitchRange: {x: 0.95, y: 1.1}
-  volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
-  audioPitchSmoothSpeed: 8
-  audioVolumeSmoothSpeed: 8
-  audioResponseExponent: 0.75
-  negativeRangeAudio: 0
-  atRangeTollerance: 0.02
-  trajectoryTracer: 0
-  realRpm: 0
-  TargetRpm: 0
 --- !u!1 &3263527721068885122
 GameObject:
   m_ObjectHideFlags: 0
@@ -24641,93 +24562,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &3770328472294211635
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5125102335245759717}
-  - component: {fileID: 2487849426442515300}
-  m_Layer: 0
-  m_Name: Shooter Wheel (2)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5125102335245759717
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3770328472294211635}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.21949826, y: 0.7567978, z: 0.31347603, w: -0.5299156}
-  m_LocalPosition: {x: -0.2508, y: -0.4453, z: 0.093}
-  m_LocalScale: {x: 0.9999995, y: 0.99999964, z: 0.99999976}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8985590821609721915}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2487849426442515300
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3770328472294211635}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c0d77fda6c744f14aa8a835839b87a13, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  radius: 3
-  length: 1.9940953
-  useBeltMode: 0
-  beltLength: 10
-  maxSquish: 2
-  coreFriction: 1
-  coreBounce: 0
-  rpm: -3500
-  compressionStiffness: 3000
-  compressionDamping: 150
-  scrubForces: 0
-  motorSlipResponse: 0.15
-  frictionCoupledToNormal: 1
-  frictionCoefficient: 3
-  oppositeReaction: 1
-  ignoreLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  motor: 4
-  ignoreDefaultMaxRpm: 0
-  models:
-  - model: {fileID: 4904408900837586271}
-    jointAxis: 2
-    reversed: 0
-    multiplier: 1
-  - model: {fileID: 4720914872494655089}
-    jointAxis: 2
-    reversed: 0
-    multiplier: 1
-  rollerSound: {fileID: 0}
-  playbackSpeed: 1
-  pitchMultiplier: 0.0005
-  movementAudioPitchRange: {x: 0.95, y: 1.1}
-  volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
-  audioPitchSmoothSpeed: 8
-  audioVolumeSmoothSpeed: 8
-  audioResponseExponent: 0.75
-  negativeRangeAudio: 0
-  atRangeTollerance: 0.02
-  trajectoryTracer: 0
-  realRpm: 0
-  TargetRpm: 0
 --- !u!1 &3789476579822843976
 GameObject:
   m_ObjectHideFlags: 0
@@ -36935,9 +36769,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 817961808045411453}
-  - {fileID: 2491762250709274676}
-  - {fileID: 5125102335245759717}
-  - {fileID: 3478794843846204775}
   m_Father: {fileID: 1234671616201311933}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4919875601269483246
@@ -36954,12 +36785,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rollers:
   - IntRoller: {fileID: 1419132733297597768}
-    GenRoller: {fileID: 0}
-    PvffController: {fileID: 0}
-    Flywheel: {fileID: 0}
-    Multiplier: 1
-    flipped: 1
-  - IntRoller: {fileID: 7206702108290512723}
     GenRoller: {fileID: 0}
     PvffController: {fileID: 0}
     Flywheel: {fileID: 0}
@@ -43281,8 +43106,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0d77fda6c744f14aa8a835839b87a13, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  radius: 0.99651086
-  length: 1.0009418
+  radius: 0.9965109
+  length: 4
   useBeltMode: 0
   beltLength: 10
   maxSquish: 0.5
@@ -57722,93 +57547,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.009723432, y: 0.31115004, z: 0.009723436}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &9049709705785965868
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3478794843846204775}
-  - component: {fileID: 7206702108290512723}
-  m_Layer: 0
-  m_Name: Shooter Wheel
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3478794843846204775
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9049709705785965868}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.3232252, y: 0.6767001, z: 0.46161345, w: -0.47383055}
-  m_LocalPosition: {x: -0.23026362, y: -0.44529426, z: 0.03649327}
-  m_LocalScale: {x: 1.0000002, y: 1.0000001, z: 1.0000002}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8985590821609721915}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7206702108290512723
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9049709705785965868}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c0d77fda6c744f14aa8a835839b87a13, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  radius: 3
-  length: 1.3750012
-  useBeltMode: 0
-  beltLength: 10
-  maxSquish: 2
-  coreFriction: 1
-  coreBounce: 0
-  rpm: -3500
-  compressionStiffness: 3000
-  compressionDamping: 150
-  scrubForces: 0
-  motorSlipResponse: 0.15
-  frictionCoupledToNormal: 1
-  frictionCoefficient: 3
-  oppositeReaction: 1
-  ignoreLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  motor: 4
-  ignoreDefaultMaxRpm: 0
-  models:
-  - model: {fileID: 2310944649611804771}
-    jointAxis: 2
-    reversed: 0
-    multiplier: 1
-  - model: {fileID: 4731288699788659230}
-    jointAxis: 2
-    reversed: 0
-    multiplier: 1
-  rollerSound: {fileID: 0}
-  playbackSpeed: 1
-  pitchMultiplier: 0.0005
-  movementAudioPitchRange: {x: 0.95, y: 1.1}
-  volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
-  audioPitchSmoothSpeed: 8
-  audioVolumeSmoothSpeed: 8
-  audioResponseExponent: 0.75
-  negativeRangeAudio: 0
-  atRangeTollerance: 0.02
-  trajectoryTracer: 0
-  realRpm: 0
-  TargetRpm: 0
 --- !u!1 &9072531489099130587
 GameObject:
   m_ObjectHideFlags: 0
@@ -59843,21 +59581,13 @@ MonoBehaviour:
   intakeRampFoldAngle: -35
   intakeRampFoldSpeed: 360
   addIntakeEntranceBlocker: 1
-  intakeBlockerCenter: {x: 0, y: -0.07, z: 0.3}
-  intakeBlockerSize: {x: 0.56, y: 0.24, z: 0.03}
-  intakeFollowers:
-  - {fileID: 1756666220616097808}
-  - {fileID: 2271448340664481429}
-  - {fileID: 2420992519864610928}
-  - {fileID: 2137578680737478213}
-  - {fileID: 1629974623674719960}
-  - {fileID: 6467586943576205086}
   agitateWhileShooting: 1
   agitateDelay: 1.5
   agitateStepDistance: -1.5
   agitateBackoffDistance: 1.5
   agitateHalfPeriod: 0.4
   agitateRollerDivider: 4
+  agitateRampClearance: 4
   spindexerReverseRpm: -1000
   hoodMaxAngle: 35
   hoodStowAngle: 0
@@ -59879,36 +59609,6 @@ MonoBehaviour:
   clearHoodBallPath: 1
   fuelRadius: 0.075
   hoodArcFriction: 0.6
-  straightenExit: 1
-  exitZoneRadius: 0.35
-  exitMinSpeed: 2.5
-  exitHoldTime: 0.3
-  exitHoldRadius: 1.2
-  launchConsistency: 0.85
-  launchAverageShots: 8
-  assistKickerHandoff: 1
-  handoffZoneHeight: {x: -0.06, y: 0.1}
-  handoffZoneRadius: 0.14
-  handoffStallSpeed: 2
-  handoffAssistSpeed: 2
-  assistSpindexerFeed: 1
-  kickerEntryLocal: {x: -0.06, y: 0.22, z: -0.075}
-  kickerChuteLocal: {x: -0.1, y: 0.245, z: -0.075}
-  flowFieldMin: {x: -0.36, y: 0.1, z: -0.16}
-  flowFieldMax: {x: 0.36, y: 0.3, z: 0.26}
-  flowCellSize: 0.015
-  flowSqueeze: 0.004
-  flowQueueSpacing: 0.16
-  flowUnjamTime: 0.8
-  minFeedInterval: 0.1
-  spindexerZoneMin: {x: -0.3, y: 0.1, z: -0.13}
-  spindexerZoneMax: {x: 0.3, y: 0.45, z: 0.2}
-  spindexerAssistSpeed: 1.2
-  hopperDivider: {fileID: 6688103967702029043}
-  dividerOffBelow: 8
-  dividerOnAtOrAbove: 12
-  hopperZoneMin: {x: -0.4, y: 0.05, z: -0.2}
-  hopperZoneMax: {x: 0.4, y: 0.6, z: 0.5}
   debugJams: 1
   climberAxis: 1
   climberExtendedDistance: 9.5

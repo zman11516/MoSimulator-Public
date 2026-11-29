@@ -187,10 +187,6 @@ public class Obsidian : RebuiltTurretRobot
         _deployClimb = false;
         _climberTarget = climberRetractedDistance;
 
-      
-        }
-
-      
         Scheduler.AddSubsystems(IntakeArm, Climber);
         Scheduler.AddProtectedSystem(UpdateJoints, UpdateDriveSpeed);
         Scheduler.AddLateRecursive(UpdatePids);
@@ -572,8 +568,7 @@ public class Obsidian : RebuiltTurretRobot
     private void SpinUpAndHold()
     {
         float rpm = ManualShoot || flywheelInterpolation == null ? manualShooterRpm : (float)flywheelInterpolation.Interpolate();
-        _commandedRpm = Mathf.Abs(rpm);
-        float hood = ManualShoot || hoodInterpolation == null ? manualHoodAngle : (float)hoodInterpolation.Interpolate();
+        float hood =ManualShoot || hoodInterpolation == null ? manualHoodAngle : (float)hoodInterpolation.Interpolate();
         if (shooterWheels != null) shooterWheels.SetRpm(rpm);
         _hoodTarget = NearTrench() ? hoodStowAngle : Mathf.Clamp(hood, 0f, hoodMaxAngle);
 
