@@ -24412,7 +24412,7 @@ MonoBehaviour:
     transformOverride: {fileID: 0}
   hoodMaxAngle: 30
   manualHoodAngle: -10
-  addHoodBacker: 1
+  addHoodBacker: 0
   hoodBackerThickness: 0.006
   hoodBackerInset: 0
   flywheelScale: 2.5
@@ -24428,9 +24428,9 @@ MonoBehaviour:
   intakeMaxTorque: 400
   intakeRpm: -3000
   intakeHoldRpm: -600
-  rollerBedRpm: -2500
+  rollerBedRpm: -4000
   rollerBedReverseRpm: 50
-  kickerRpm: -2500
+  kickerRpm: -4000
   flywheelSign: -1
   manualShooterRpm: 1000
   passRpmMultiplier: 1.2
@@ -24794,7 +24794,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   radius: 3
-  length: 24
+  length: 25
   useBeltMode: 0
   beltLength: 10
   maxSquish: 2.8
