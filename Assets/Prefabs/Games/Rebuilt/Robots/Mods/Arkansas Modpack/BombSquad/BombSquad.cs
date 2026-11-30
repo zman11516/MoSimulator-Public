@@ -58,6 +58,7 @@ public class BombSquad : RebuiltRobotBase
     // angles are measured from the prefab pose (0)
     [SerializeField] private float intakeDeployedAngle = 0f;
     [SerializeField] private float intakeStowedAngle = -106f;   // folded up and back inside the frame
+    [SerializeField] private bool startIntakeStowed = true;     // spawn with the arm folded inside the frame (not the CAD pose)
     [SerializeField] private bool agitateWhileShooting = true;
     [SerializeField] private float agitateDelay = 1.5f;         // s after shooting starts
     [SerializeField] private float agitateAngle = -65f;         // arm angle at the top of each swing
@@ -72,6 +73,7 @@ public class BombSquad : RebuiltRobotBase
     [SerializeField] private float rollerBedRpm = -2500f;       // toward the shooter
     [SerializeField] private float rollerBedReverseRpm = 50f;   // not shooting: gently nudges fuel away from the throat
     [SerializeField] private float kickerRpm = 2500f;
+    [SerializeField] private float kickerIdleRpm = 500f;        // not shooting: kickers keep turning slowly
     [SerializeField] private float flywheelSign = -1f;          // flywheel rpm = sign * interpolated rpm
     [SerializeField] private float manualShooterRpm = 3000f;
     [SerializeField] private float passRpmMultiplier = 1.2f;
@@ -104,7 +106,7 @@ public class BombSquad : RebuiltRobotBase
     private Vector3 _virtualTarget;
 
     private RebuiltAutoAimController _aim;
-    private Rigidbody _rb;
+    private Rigidbody _body;
     private ConfigurableJoint _intakeCfg;
     private BoxCollider _intakeEntranceBlocker;
     private Collider[] _robotColliders;
@@ -120,7 +122,7 @@ public class BombSquad : RebuiltRobotBase
         hoodInterpolation.Initialize(this);
 
         _aim = GetComponent<RebuiltAutoAimController>();
-        _rb = GetComponent<Rigidbody>();
+        _body = GetComponent<Rigidbody>();
         _intakeCfg = intakeJoint ? intakeJoint.GetComponent<ConfigurableJoint>() : null;
         _intakeEntranceBlocker = intakeJoint ? intakeJoint.transform.Find("IntakeEntranceBlocker")?.GetComponent<BoxCollider>() : null;
         AddHoodBacker();   // before collecting the robot's colliders, so the backer gets the same self-collision ignores
@@ -133,6 +135,42 @@ public class BombSquad : RebuiltRobotBase
         Scheduler.AddSubsystems(Intake, Hopper, HandleAutoAim, Shooter);
         Scheduler.AddProtectedSystem(UpdateJoints);
         Scheduler.AddLateRecursive(UpdatePids);
+    }
+
+    protected override void LateInit()
+    {
+        base.LateInit();
+        StowIntakeAtSpawn();
+    }
+
+    // The prefab holds the arm in its CAD (deployed) pose and GenericJoint.Start() records that pose as the angle
+    // reference, so the prefab stays as it is: after every Start() the arm is turned about its joint (X axis, anchor
+    // on the pivot shaft) to the stowed angle, so the robot spawns with the intake inside the frame instead of
+    // swinging up from deployed. Everything on the arm moves with it. (Same approach as Breakaway.)
+    private void StowIntakeAtSpawn()
+    {
+        if (!startIntakeStowed || intakeJoint == null) return;
+        Transform arm = intakeJoint.transform;
+        if (arm.parent == null) return;
+        Vector3 pivot = arm.TransformPoint(_intakeCfg != null ? _intakeCfg.anchor : Vector3.zero);
+
+        // GenericJoint reads the angle about the parent's X axis (localRotation), CAD pose = intakeDeployedAngle
+        Quaternion newLocal = Quaternion.AngleAxis(intakeStowedAngle - intakeDeployedAngle, Vector3.right) * arm.localRotation;
+        Quaternion newWorld = arm.parent.rotation * newLocal;
+        Quaternion delta = newWorld * Quaternion.Inverse(arm.rotation);
+        Vector3 newPos = pivot + delta * (arm.position - pivot);
+
+        arm.SetPositionAndRotation(newPos, newWorld);
+        var armRb = arm.GetComponent<Rigidbody>();
+        if (armRb != null)
+        {
+            armRb.position = newPos;
+            armRb.rotation = newWorld;
+            armRb.velocity = Vector3.zero;
+            armRb.angularVelocity = Vector3.zero;
+        }
+        Physics.SyncTransforms();
+        if (debugShooting) Debug.Log($"[BombSquad] intake spawned stowed: arm turned {intakeStowedAngle - intakeDeployedAngle:F0} deg from the CAD pose");
     }
 
     // Fake solid backer: the hood is three rods with gaps between them. Invisible box colliders bridge each pair of
@@ -259,7 +297,7 @@ public class BombSquad : RebuiltRobotBase
     {
         if (BaseGameManager.Instance == null || BaseGameManager.Instance.RobotState != RobotState.Enabled) return;
         // keep the velocity estimate warm so it is settled the moment shooting starts
-        Vector3 v = _rb != null ? _rb.velocity : Vector3.zero;
+        Vector3 v = _body != null ? _body.velocity : Vector3.zero;
         v.y = 0f;
         _smoothedVelocity = Vector3.Lerp(_smoothedVelocity, v, sotmVelocitySmoothing);
 
@@ -318,7 +356,7 @@ public class BombSquad : RebuiltRobotBase
         if (!ShootHeld)
         {
             flywheel.SetRpm(0f);
-            kicker.SetRpm(0f);
+            kicker.SetRpm(kickerIdleRpm);
             _hoodTarget = 0f;   // CAD pose: lowest, fits under the trench
             DebugState();
             return;
@@ -343,13 +381,13 @@ public class BombSquad : RebuiltRobotBase
         bool enabled = BaseGameManager.Instance != null && BaseGameManager.Instance.RobotState == RobotState.Enabled;
         if (!enabled)
         {
-            if (_wasEnabled && _rb != null)
+            if (_wasEnabled && _body != null)
             {
-                _rb.angularVelocity = Vector3.zero;
+                _body.angularVelocity = Vector3.zero;
             }
-            else if (_rb != null && _rb.angularVelocity.sqrMagnitude > 1e-4f)
+            else if (_body != null && _body.angularVelocity.sqrMagnitude > 1e-4f)
             {
-                _rb.angularVelocity *= Mathf.Exp(-10f * Time.fixedDeltaTime);
+                _body.angularVelocity *= Mathf.Exp(-10f * Time.fixedDeltaTime);
             }
         }
         _wasEnabled = enabled;

@@ -17,7 +17,7 @@ MonoBehaviour:
   robotImage: {fileID: 21300000, guid: f64e8392a678cf841bb9bda6db436799, type: 3}
   mainRobot:
     displayName: 
-    robotPrefab: {fileID: 1529674973660865538, guid: 0d9e9c52c9e8a0d4db9a45b34a8062dd,
+    robotPrefab: {fileID: 4939448321364500005, guid: dec985895b45bc34b9cc3368bfc84605,
       type: 3}
     mainMenuPrefab: {fileID: 7144918864449641783, guid: 8b68b831db190844cb53f3bb6759cdc6,
       type: 3}

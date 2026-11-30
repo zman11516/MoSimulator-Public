@@ -21,7 +21,7 @@ MonoBehaviour:
       type: 3}
     mainMenuPrefab: {fileID: 6029551524861962566, guid: 6f1fd958490ff1a4da1a6a209da8113b,
       type: 3}
-    spawnSelectionPrefab: {fileID: 6162335371295963943, guid: c0f78be1e8100824f8e8d50f1fefcd65,
+    spawnSelectionPrefab: {fileID: 6029551524861962566, guid: ec6493d729c0b1e4795f88c23dbe2269,
       type: 3}
     preloadGamePiece: {fileID: 0}
     tutorialCards:
