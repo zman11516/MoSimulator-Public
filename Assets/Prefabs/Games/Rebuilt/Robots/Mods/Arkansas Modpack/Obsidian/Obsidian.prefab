@@ -10683,10 +10683,10 @@ MonoBehaviour:
   rpm: -3500
   compressionStiffness: 3000
   compressionDamping: 150
-  scrubForces: 0
-  motorSlipResponse: 0.3
+  scrubForces: 11.9
+  motorSlipResponse: 0.583
   frictionCoupledToNormal: 1
-  frictionCoefficient: 3
+  frictionCoefficient: 7.8
   oppositeReaction: 1
   ignoreLayers:
     serializedVersion: 2
@@ -61685,26 +61685,26 @@ MonoBehaviour:
     Isaturation: 5
   flywheelInterpolation:
     interpolationMap:
-    - distance: 2.545847
-      value: 1602.3381
-    - distance: 2.7877126
-      value: 1584.4768
-    - distance: 3.2126822
-      value: 1885.2386
-    - distance: 3.6566813
-      value: 1957.3639
+    - distance: 2.5459187
+      value: 2070.9824
+    - distance: 2.7877784
+      value: 2130.3591
+    - distance: 3.2127392
+      value: 2898.8909
+    - distance: 3.6567316
+      value: 2775
     Distance: 0
     Output: 0
     transformOverride: {fileID: 0}
   hoodInterpolation:
     interpolationMap:
-    - distance: 2.545847
+    - distance: 2.5459187
       value: 14
-    - distance: 2.7877126
+    - distance: 2.7877784
       value: 18
-    - distance: 3.2126822
+    - distance: 3.2127392
       value: 22
-    - distance: 3.6566813
+    - distance: 3.6567316
       value: 24
     Distance: 0
     Output: 0
@@ -61751,10 +61751,10 @@ MonoBehaviour:
   passingDriveMultiplier: 0.56
   passingTurnMultiplier: 0.56
   tofByDistance:
-  - {x: 2.000007, y: 0.7639332}
-  - {x: 2.300007, y: 0.74903107}
-  - {x: 2.800003, y: 0.77736664}
-  - {x: 3.3000011, y: 0.75797653}
+  - {x: 2.0000074, y: 0.7701562}
+  - {x: 2.3000076, y: 0.76672363}
+  - {x: 2.8000035, y: 0.7712059}
+  - {x: 3.3000016, y: 0.71466064}
 --- !u!54 &1732370229652341046 stripped
 Rigidbody:
   m_CorrespondingSourceObject: {fileID: 4254681986852745088, guid: fac5411432a8c96498487f1fffc06c74,
