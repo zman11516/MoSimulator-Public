@@ -143,11 +143,93 @@ namespace MoSim.EditorTools
             SetUpIntakeNets(BreakawayPrefab, new[] { BreakawayPrefab, BreakawayMainMenu, BreakawaySpawn }, sb);
         });
 
+        [MenuItem("Tools/Modding/Arkansas/Register Breakaway Fuel As Preloads")]
+        private static void RegisterBreakawayPreloadsMenu() => RunAndReport(sb => RegisterLoosePreloads(BreakawayPrefab, sb));
+
+        /// <summary>
+        /// Fuel placed in a robot prefab by hand only becomes a preload when it is in the robot script's preloads
+        /// list: RebuiltSpawnInitializer then hands it to the field at spawn. Fuel left under a Robot-layer object
+        /// instead thinks the robot is carrying it and throws every frame (no gamePieceData). This moves every Fuel
+        /// instance in the prefab under a Preloads object and fills the list, keeping at most 8 (the game's limit);
+        /// extras are removed from the closest-together pair first.
+        /// </summary>
+        private static void RegisterLoosePreloads(string prefabPath, StringBuilder sb)
+        {
+            sb.AppendLine($"== {Path.GetFileNameWithoutExtension(prefabPath)}: fuel registered as preloads");
+            var fuel = AssetDatabase.LoadAssetAtPath<GameObject>(FuelPath);
+            if (fuel == null) throw new FileNotFoundException("Missing fuel prefab: " + FuelPath);
+
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+            try
+            {
+                Component script = FindComponentWithProperty(root, "preloads");
+                if (script == null) throw new InvalidOperationException("Robot script has no preloads list.");
+
+                var pieces = root.GetComponentsInChildren<Transform>(true)
+                    .Select(t => t.gameObject)
+                    .Where(g => PrefabUtility.GetNearestPrefabInstanceRoot(g) == g &&
+                                PrefabUtility.GetCorrespondingObjectFromOriginalSource(g) == fuel)
+                    .ToList();
+                sb.AppendLine($"   fuel instances found: {pieces.Count}");
+                foreach (var p in pieces)
+                    sb.AppendLine($"     {RelativePath(root.transform, p.transform)} at {F(root.transform.InverseTransformPoint(p.transform.position))}");
+
+                while (pieces.Count > PreloadCount)
+                {
+                    // drop one of the closest pair (the later one in the hierarchy)
+                    float best = float.PositiveInfinity;
+                    int drop = pieces.Count - 1;
+                    for (int i = 0; i < pieces.Count; i++)
+                    for (int j = i + 1; j < pieces.Count; j++)
+                    {
+                        float d = Vector3.Distance(pieces[i].transform.position, pieces[j].transform.position);
+                        if (d < best)
+                        {
+                            best = d;
+                            drop = j;
+                        }
+                    }
+                    var gone = pieces[drop];
+                    sb.AppendLine($"   removed {gone.name} at {F(root.transform.InverseTransformPoint(gone.transform.position))} " +
+                                  $"({best:F3} m from its neighbour; the limit is {PreloadCount})");
+                    pieces.RemoveAt(drop);
+                    Object.DestroyImmediate(gone);
+                }
+
+                Transform holder = root.transform.Find("Preloads");
+                if (holder == null)
+                {
+                    holder = new GameObject("Preloads") { layer = root.layer }.transform;
+                    holder.SetParent(root.transform, false);
+                }
+                foreach (var p in pieces)
+                {
+                    p.transform.SetParent(holder, true);
+                    p.name = "Fuel";
+                }
+
+                var so = new SerializedObject(script);
+                var list = so.FindProperty("preloads");
+                list.arraySize = pieces.Count;
+                for (int i = 0; i < pieces.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = pieces[i];
+                so.ApplyModifiedPropertiesWithoutUndo();
+
+                if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                    throw new InvalidOperationException("Failed to save " + prefabPath);
+                sb.AppendLine($"   {pieces.Count} fuel moved under Preloads and set in the preloads list");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
         /// <summary>Runs a step by name; used by <see cref="ArkansasToolRequests"/> (a request file in Temp/).</summary>
         internal static void RunRequest(string action)
         {
             switch (action)
             {
+                case "register-breakaway-preloads": RegisterBreakawayPreloadsMenu(); break;
                 case "fix-nets": FixNetsMenu(); break;
                 case "stow-breakaway": StowBreakawayMenu(); break;
                 case "stow-bombsquad": StowBombSquadMenu(); break;
