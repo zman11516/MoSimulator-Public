@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using MoSimLib;
 using RobotFramework;
 using RobotFramework.Components;
 using UnityEditor;
@@ -18,7 +19,9 @@ namespace MoSim.EditorTools
     /// - Adds 8 preload fuel to Bomb Squad (16). The positions come from a physics drop in a preview scene (robot
     ///   frozen, interaction rollers given solid stand-ins, intake stowed as it is right after spawn), so each fuel
     ///   rests where it would settle in the hopper and nothing starts overlapping the robot.
-    /// - Poses the intake stowed in Bomb Squad's main-menu and spawn-select models, matching the robot at spawn.
+    /// - Stows Bomb Squad's and Breakaway's intakes in the robot prefabs themselves (intakePrefabAngle records the
+    ///   pose for the robot script; Breakaway's pivot plates turn with its arm) and gives the main-menu and
+    ///   spawn-select models the same pose.
     /// - Repairs Bomb Squad's SpawnSelect prefab to match the working base-game spawn prefabs (root tag BlueRobot,
     ///   Robot layer, root Rigidbody, SpawnpointSelectionSettings with the bumper meshes, Bumpers-tagged bumper
     ///   colliders, a floor plate to stand on) and points BombSquad.asset at it.
@@ -35,6 +38,9 @@ namespace MoSim.EditorTools
         private const string BombSquadSpawn = ModDir + "BombSquad/BombSquadSpawnSelect.prefab";
         private const string BombSquadSpawnTypo = ModDir + "BombSquad/BombSquadSpawnSlection.prefab";
         private const string BombSquadMainMenu = ModDir + "BombSquad/BombSquadMainMenu.prefab";
+        private const string BreakawayPrefab = ModDir + "Breakaway/Breakaway.prefab";
+        private const string BreakawayMainMenu = ModDir + "Breakaway/BreakawayMainMenu.prefab";
+        private const string BreakawaySpawn = ModDir + "Breakaway/BreakawaySpawnSelect.prefab";
 
         private const int PreloadCount = 8;
         private const float FuelRadius = 0.075f;
@@ -99,7 +105,7 @@ namespace MoSim.EditorTools
                     {
                         GameObject robot = SpawnUnpacked(prefab, scene);
                         var so = new SerializedObject(FindComponentWithProperty(robot, "preloads"));
-                        sb.AppendLine($"== {prefab.name}, intake {(stowed ? "stowed" : "deployed")}");
+                        sb.AppendLine($"== {prefab.name}, intake {(stowed ? "stowed" : "as posed in the prefab")}");
                         if (stowed) sb.AppendLine("   " + StowIntake(so, out _));
                         AddRollerColliders(robot);
                         Physics.SyncTransforms();
@@ -123,50 +129,92 @@ namespace MoSim.EditorTools
             }
         });
 
-        [MenuItem("Tools/Modding/Arkansas/Stow Bomb Squad Intake (menu + spawn models)")]
-        private static void StowModelsMenu() => RunAndReport(StowBombSquadModelIntakes);
+        [MenuItem("Tools/Modding/Arkansas/Stow Bomb Squad Intake (all models)")]
+        private static void StowBombSquadMenu() => RunAndReport(sb => StowModelIntakes(BombSquadPrefab, new[] { BombSquadMainMenu, BombSquadSpawn }, sb));
+
+        [MenuItem("Tools/Modding/Arkansas/Stow Breakaway Intake (all models)")]
+        private static void StowBreakawayMenu() => RunAndReport(sb => StowModelIntakes(BreakawayPrefab, new[] { BreakawayMainMenu, BreakawaySpawn }, sb));
+
+        [MenuItem("Tools/Modding/Arkansas/Fix Intake Nets (16 & 3937)")]
+        private static void FixNetsMenu() => RunAndReport(sb =>
+        {
+            SetUpIntakeNets(BombSquadPrefab, new[] { BombSquadPrefab, BombSquadMainMenu, BombSquadSpawn }, sb);
+            sb.AppendLine();
+            SetUpIntakeNets(BreakawayPrefab, new[] { BreakawayPrefab, BreakawayMainMenu, BreakawaySpawn }, sb);
+        });
+
+        /// <summary>Runs a step by name; used by <see cref="ArkansasToolRequests"/> (a request file in Temp/).</summary>
+        internal static void RunRequest(string action)
+        {
+            switch (action)
+            {
+                case "fix-nets": FixNetsMenu(); break;
+                case "stow-breakaway": StowBreakawayMenu(); break;
+                case "stow-bombsquad": StowBombSquadMenu(); break;
+                case "add-preloads": AddPreloadsMenu(); break;
+                case "fix-spawn": FixSpawnMenu(); break;
+                case "run-all": RunAllMenu(); break;
+                default: Debug.LogWarning($"[ArkansasPreloadsAndSpawnSelect] unknown request '{action}'"); break;
+            }
+        }
 
         [MenuItem("Tools/Modding/Arkansas/Run All")]
         private static void RunAllMenu() => RunAndReport(sb =>
         {
             FixBombSquadSpawnSelect(sb);
             sb.AppendLine();
-            StowBombSquadModelIntakes(sb);
+            StowModelIntakes(BombSquadPrefab, new[] { BombSquadMainMenu, BombSquadSpawn }, sb);
+            sb.AppendLine();
+            StowModelIntakes(BreakawayPrefab, new[] { BreakawayMainMenu, BreakawaySpawn }, sb);
+            sb.AppendLine();
+            SetUpIntakeNets(BombSquadPrefab, new[] { BombSquadPrefab, BombSquadMainMenu, BombSquadSpawn }, sb);
+            sb.AppendLine();
+            SetUpIntakeNets(BreakawayPrefab, new[] { BreakawayPrefab, BreakawayMainMenu, BreakawaySpawn }, sb);
             sb.AppendLine();
             AddPreloads(sb);
         });
 
         /// <summary>
-        /// Poses the intake in Bomb Squad's main-menu and spawn-select models at the stowed angle the robot spawns
-        /// with (startIntakeStowed), computed from the real robot prefab so all three models match.
+        /// Nets (NetSolver) take their rest shape from their pins' positions when they build. Where a net is pinned
+        /// to the intake arm (or a part resting on it) and the prefab holds the arm stowed, this adds an
+        /// IntakeNetRestPose to the net so it builds in the deployed pose it was authored in.
         /// </summary>
-        private static void StowBombSquadModelIntakes(StringBuilder sb)
+        private static void SetUpIntakeNets(string robotPath, string[] modelPaths, StringBuilder sb)
         {
-            sb.AppendLine("== Bomb Squad intake in the menu and spawn models");
-            var robotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BombSquadPrefab);
-            if (robotPrefab == null) throw new FileNotFoundException("Missing " + BombSquadPrefab);
+            sb.AppendLine($"== {Path.GetFileNameWithoutExtension(robotPath)} intake nets");
+            var robotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(robotPath);
+            if (robotPrefab == null) throw new FileNotFoundException("Missing " + robotPath);
+            Type restPoseType = TypeCache.GetTypesDerivedFrom<MonoBehaviour>().FirstOrDefault(t => t.Name == "IntakeNetRestPose");
+            if (restPoseType == null) throw new InvalidOperationException("IntakeNetRestPose component not found (not compiled yet?).");
 
-            string path;
-            Vector3 pos;
-            Quaternion rot;
+            // from the robot: arm path, its joint anchor, the turn back to the authored (deployed) pose, rider paths
+            string armPath;
+            Vector3 armPivot;
+            float restAngle;
+            var riderPaths = new List<string>();
             Scene scene = EditorSceneManager.NewPreviewScene();
             try
             {
                 GameObject robot = SpawnUnpacked(robotPrefab, scene);
-                var robotBase = robot.GetComponent<RobotBase>();
-                if (robotBase == null) throw new InvalidOperationException("BombSquad.prefab has no RobotBase.");
-                sb.AppendLine("   " + StowIntake(new SerializedObject(robotBase), out Transform arm));
-                if (arm == null) throw new InvalidOperationException("BombSquad.prefab has no intake joint assigned.");
-                path = RelativePath(robot.transform, arm);
-                pos = arm.localPosition;
-                rot = arm.localRotation;
+                Component script = FindComponentWithProperty(robot, "intakePrefabAngle");
+                if (script == null) throw new InvalidOperationException($"{robotPrefab.name}: robot script has no intakePrefabAngle field.");
+                var so = new SerializedObject(script);
+                var joint = so.FindProperty("intakeJoint")?.objectReferenceValue as Component;
+                if (joint == null) throw new InvalidOperationException($"{robotPrefab.name} has no intake joint assigned.");
+                Transform arm = joint.transform;
+                armPath = RelativePath(robot.transform, arm);
+                var cj = arm.GetComponent<ConfigurableJoint>();
+                armPivot = cj != null ? cj.anchor : Vector3.zero;
+                restAngle = so.FindProperty("intakeDeployedAngle").floatValue - so.FindProperty("intakePrefabAngle").floatValue;
+                riderPaths.AddRange(FindRiders(robot, so, arm).Select(r => RelativePath(robot.transform, r)));
             }
             finally
             {
                 EditorSceneManager.ClosePreviewScene(scene);
             }
+            sb.AppendLine($"   arm '{armPath}', turn to the authored pose {restAngle:F0} deg, {riderPaths.Count} rider(s)");
 
-            foreach (string prefabPath in new[] { BombSquadMainMenu, BombSquadSpawn })
+            foreach (string prefabPath in modelPaths)
             {
                 if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null)
                 {
@@ -176,21 +224,158 @@ namespace MoSim.EditorTools
                 GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
                 try
                 {
-                    Transform t = root.transform.Find(path);
-                    if (t == null) t = FindUniqueByName(root.transform, Path.GetFileName(path));
-                    if (t == null) throw new InvalidOperationException($"Intake '{path}' not found in {prefabPath}.");
-                    bool already = (t.localPosition - pos).sqrMagnitude < 1e-8f && Quaternion.Angle(t.localRotation, rot) < 0.01f;
-                    t.localPosition = pos;
-                    t.localRotation = rot;
-                    if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                    var nets = root.GetComponentsInChildren<NetSolver>(true);
+                    if (nets.Length == 0)
+                    {
+                        sb.AppendLine($"   {Path.GetFileName(prefabPath)}: no nets");
+                        continue;
+                    }
+                    Transform arm = FindByPathSuffix(root.transform, armPath);
+                    if (arm == null)
+                    {
+                        sb.AppendLine($"   {Path.GetFileName(prefabPath)}: WARNING arm '{armPath}' not found, nets left as they are");
+                        continue;
+                    }
+                    var riders = riderPaths.Select(p => FindByPathSuffix(root.transform, p)).Where(r => r != null).ToArray();
+
+                    bool changed = false;
+                    foreach (var group in nets.GroupBy(n => n.gameObject))
+                    {
+                        var pinned = new List<NetSolver>();
+                        int onArm = 0;
+                        foreach (var net in group)
+                        {
+                            int count = NetPins(net).Count(p => p != null && (p.IsChildOf(arm) || riders.Any(r => p.IsChildOf(r))));
+                            if (count > 0) pinned.Add(net);
+                            onArm += count;
+                        }
+                        if (pinned.Count == 0)
+                        {
+                            sb.AppendLine($"   {Path.GetFileName(prefabPath)}: net '{group.Key.name}' has no pins on the arm, left as it is");
+                            continue;
+                        }
+
+                        var comp = group.Key.GetComponent(restPoseType);
+                        if (comp == null) comp = group.Key.AddComponent(restPoseType);
+                        var cso = new SerializedObject(comp);
+                        var netsProp = cso.FindProperty("nets");
+                        netsProp.arraySize = pinned.Count;
+                        for (int i = 0; i < pinned.Count; i++) netsProp.GetArrayElementAtIndex(i).objectReferenceValue = pinned[i];
+                        cso.FindProperty("arm").objectReferenceValue = arm;
+                        cso.FindProperty("armPivot").vector3Value = armPivot;
+                        cso.FindProperty("restAngle").floatValue = restAngle;
+                        var ridersProp = cso.FindProperty("riders");
+                        ridersProp.arraySize = riders.Length;
+                        for (int i = 0; i < riders.Length; i++) ridersProp.GetArrayElementAtIndex(i).objectReferenceValue = riders[i];
+                        cso.ApplyModifiedPropertiesWithoutUndo();
+                        changed = true;
+                        sb.AppendLine($"   {Path.GetFileName(prefabPath)}: net '{group.Key.name}' has {onArm} pin(s) on the arm -> IntakeNetRestPose set ({restAngle:F0} deg)");
+                    }
+
+                    if (changed && PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
                         throw new InvalidOperationException("Failed to save " + prefabPath);
-                    sb.AppendLine($"   {Path.GetFileName(prefabPath)}: intake '{path}' {(already ? "was already stowed" : "set to the stowed pose")}");
                 }
                 finally
                 {
                     PrefabUtility.UnloadPrefabContents(root);
                 }
             }
+        }
+
+        /// <summary>A net's four corners plus its custom anchor targets.</summary>
+        private static IEnumerable<Transform> NetPins(NetSolver net)
+        {
+            yield return net.corner00;
+            yield return net.corner10;
+            yield return net.corner01;
+            yield return net.corner11;
+            if (net.customAnchors == null) yield break;
+            foreach (var a in net.customAnchors) yield return a.targetTransform;
+        }
+
+        /// <summary>
+        /// Stows the intake in the robot prefab itself (and records that pose in intakePrefabAngle, which the robot
+        /// script sends its joint targets relative to), then gives the main-menu and spawn-select models the same
+        /// pose so all three match. Parts that rest on the arm without being its children (Breakaway's pivot
+        /// plates, named in pivotPlateNames) are turned with it.
+        /// </summary>
+        private static void StowModelIntakes(string robotPath, string[] modelPaths, StringBuilder sb)
+        {
+            sb.AppendLine($"== {Path.GetFileNameWithoutExtension(robotPath)} intake stowed in all models");
+            StowIntakeInRobotPrefab(robotPath, sb);
+            var robotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(robotPath);
+            if (robotPrefab == null) throw new FileNotFoundException("Missing " + robotPath);
+
+            // local poses (by path) of the arm and its riders, read from the now-stowed robot prefab
+            var poses = new List<(string path, Vector3 pos, Quaternion rot)>();
+            Scene scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                GameObject robot = SpawnUnpacked(robotPrefab, scene);
+                Component script = FindComponentWithProperty(robot, "intakePrefabAngle");
+                if (script == null) throw new InvalidOperationException($"{robotPrefab.name}: robot script has no intakePrefabAngle field.");
+                var so = new SerializedObject(script);
+                sb.AppendLine("   " + StowIntake(so, out Transform arm));
+                if (arm == null) throw new InvalidOperationException($"{robotPrefab.name} has no intake joint assigned.");
+                foreach (Transform t in new[] { arm }.Concat(FindRiders(robot, so, arm)))
+                    poses.Add((RelativePath(robot.transform, t), t.localPosition, t.localRotation));
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+
+            foreach (string prefabPath in modelPaths)
+            {
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null)
+                {
+                    sb.AppendLine($"   {Path.GetFileName(prefabPath)}: not found, skipped");
+                    continue;
+                }
+                GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+                try
+                {
+                    int set = 0, already = 0;
+                    var missing = new List<string>();
+                    foreach (var (path, pos, rot) in poses)
+                    {
+                        // models may nest the robot one level deeper (e.g. BreakawayMainMenu/Breakaway/Intake Arm)
+                        Transform t = FindByPathSuffix(root.transform, path);
+                        if (t == null)
+                        {
+                            missing.Add(path);
+                            continue;
+                        }
+                        if ((t.localPosition - pos).sqrMagnitude < 1e-8f && Quaternion.Angle(t.localRotation, rot) < 0.01f) already++;
+                        else set++;
+                        t.localPosition = pos;
+                        t.localRotation = rot;
+                    }
+                    if (missing.Count == poses.Count)
+                        throw new InvalidOperationException($"Intake '{poses[0].path}' not found in {prefabPath}.");
+                    if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                        throw new InvalidOperationException("Failed to save " + prefabPath);
+                    sb.AppendLine($"   {Path.GetFileName(prefabPath)}: {set} part(s) set to the stowed pose, {already} already there" +
+                                  (missing.Count > 0 ? $"; NOT FOUND: {string.Join(", ", missing)}" : ""));
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+        }
+
+        /// <summary>Parts named in the robot script's pivotPlateNames that rest on the arm but are not its children.</summary>
+        private static List<Transform> FindRiders(GameObject root, SerializedObject script, Transform arm)
+        {
+            var riders = new List<Transform>();
+            var namesProp = script.FindProperty("pivotPlateNames");
+            if (namesProp == null || !namesProp.isArray || arm == null) return riders;
+            var names = new HashSet<string>();
+            for (int i = 0; i < namesProp.arraySize; i++) names.Add(namesProp.GetArrayElementAtIndex(i).stringValue);
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                if (names.Contains(t.name) && t.parent != null && !t.IsChildOf(arm)) riders.Add(t);
+            return riders;
         }
 
         private static void RunAndReport(Action<StringBuilder> action)
@@ -703,6 +888,47 @@ namespace MoSim.EditorTools
             sb.AppendLine("   BombSquad.asset spawnSelectionPrefab -> " + Path.GetFileName(BombSquadSpawn));
         }
 
+        /// <summary>
+        /// Turns the intake arm in the robot prefab to intakeStowedAngle about its pivot and sets intakePrefabAngle
+        /// to match, so the joint (which reads the prefab pose as 0) still gets the same deployed/stowed targets.
+        /// Does nothing when the prefab is already stowed.
+        /// </summary>
+        private static void StowIntakeInRobotPrefab(string prefabPath, StringBuilder sb)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+            try
+            {
+                Component script = FindComponentWithProperty(root, "intakePrefabAngle");
+                if (script == null)
+                    throw new InvalidOperationException($"{Path.GetFileName(prefabPath)}: the robot script has no intakePrefabAngle field.");
+                var so = new SerializedObject(script);
+                var armBefore = so.FindProperty("intakeJoint")?.objectReferenceValue as Component;
+                if (armBefore == null) throw new InvalidOperationException("No intake joint assigned.");
+                List<Transform> riders = FindRiders(root, so, armBefore.transform);
+
+                // anything jointed to the arm would be left behind by a transform-only turn: report it
+                var armBody = armBefore.GetComponent<Rigidbody>();
+                var linked = root.GetComponentsInChildren<Joint>(true)
+                    .Where(j => armBody != null && j.connectedBody == armBody && !j.transform.IsChildOf(armBefore.transform))
+                    .Select(j => j.name).ToArray();
+                if (linked.Length > 0) sb.AppendLine($"   WARNING: joints connected to the arm (not moved): {string.Join(", ", linked)}");
+
+                string log = StowIntake(so, out Transform arm, riders);
+                sb.AppendLine($"   {Path.GetFileName(prefabPath)}: {log}");
+
+                so.Update();
+                so.FindProperty("intakePrefabAngle").floatValue = so.FindProperty("intakeStowedAngle").floatValue;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                    throw new InvalidOperationException("Failed to save " + prefabPath);
+                sb.AppendLine($"   {Path.GetFileName(prefabPath)}: intakePrefabAngle = {so.FindProperty("intakePrefabAngle").floatValue:F0}");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
         // ---------------------------------------------------------------- shared helpers
 
         private static GameObject SpawnUnpacked(GameObject prefab, Scene scene)
@@ -718,7 +944,7 @@ namespace MoSim.EditorTools
         /// pose), the same way Breakaway stows its arm at spawn. Which way is "stowed" depends on the joint setup, so
         /// both directions are tried and the one that lifts the arm (folds it up into the frame) is kept.
         /// </summary>
-        private static string StowIntake(SerializedObject script, out Transform arm)
+        private static string StowIntake(SerializedObject script, out Transform arm, IList<Transform> riders = null)
         {
             arm = null;
             var joint = script.FindProperty("intakeJoint")?.objectReferenceValue as Component;
@@ -726,9 +952,12 @@ namespace MoSim.EditorTools
             if (joint == null || stowedProp == null) return "intake: none found, left in the prefab pose";
 
             arm = joint.transform;
-            var deployedProp = script.FindProperty("intakeDeployedAngle");
-            float deployed = deployedProp != null ? deployedProp.floatValue : 0f;
-            float delta = stowedProp.floatValue - deployed;
+            // the angle the prefab holds the arm at: intakePrefabAngle where the script has it (Bomb Squad's prefab
+            // is stowed), otherwise the CAD pose = intakeDeployedAngle
+            var prefabAngleProp = script.FindProperty("intakePrefabAngle") ?? script.FindProperty("intakeDeployedAngle");
+            float prefabAngle = prefabAngleProp != null ? prefabAngleProp.floatValue : 0f;
+            float delta = stowedProp.floatValue - prefabAngle;
+            if (Mathf.Abs(delta) < 0.01f) return $"intake '{arm.name}': already stowed in the prefab ({stowedProp.floatValue:F0} deg)";
             var cj = arm.GetComponent<ConfigurableJoint>();
             Vector3 anchor = cj != null ? cj.anchor : Vector3.zero;
 
@@ -753,8 +982,24 @@ namespace MoSim.EditorTools
 
             arm.localPosition = startPos;
             arm.localRotation = startRot;
+            Vector3 pivot = arm.TransformPoint(anchor);
+            Quaternion before = arm.rotation;
             RotateAboutPivot(arm, bestAngle, anchor);
-            return $"intake '{arm.name}': turned {bestAngle:F0} deg about its pivot to the stowed pose (arm centre y {startY:F2} -> {bestY:F2} m)";
+
+            // parts resting on the arm (not its children) get the same turn about the same pivot
+            Quaternion turn = arm.rotation * Quaternion.Inverse(before);
+            int riderCount = 0;
+            if (riders != null)
+            {
+                foreach (var r in riders)
+                {
+                    if (r == null) continue;
+                    r.SetPositionAndRotation(pivot + turn * (r.position - pivot), turn * r.rotation);
+                    riderCount++;
+                }
+            }
+            return $"intake '{arm.name}': turned {bestAngle:F0} deg about its pivot to the stowed pose (arm centre y {startY:F2} -> {bestY:F2} m)" +
+                   (riderCount > 0 ? $", {riderCount} pivot plate(s) turned with it" : "");
         }
 
         private static void RotateAboutPivot(Transform arm, float angle, Vector3 localAnchor)
@@ -862,6 +1107,24 @@ namespace MoSim.EditorTools
                 .FirstOrDefault(c => c != null && new SerializedObject(c).FindProperty(property) != null);
         }
 
+        /// <summary>
+        /// The transform whose path below root is exactly path, or else ends with "/" + path; when several end
+        /// with it, the shallowest one if it is the only one at that depth.
+        /// </summary>
+        private static Transform FindByPathSuffix(Transform root, string path)
+        {
+            Transform exact = root.Find(path);
+            if (exact != null) return exact;
+            var matches = root.GetComponentsInChildren<Transform>(true)
+                .Select(t => (t, rel: RelativePath(root, t)))
+                .Where(m => m.rel.EndsWith("/" + path, StringComparison.Ordinal))
+                .OrderBy(m => m.rel.Count(c => c == '/'))
+                .ToList();
+            if (matches.Count == 0) return null;
+            int depth = matches[0].rel.Count(c => c == '/');
+            return matches.Count(m => m.rel.Count(c => c == '/') == depth) == 1 ? matches[0].t : null;
+        }
+
         private static Transform FindUniqueByName(Transform root, string name)
         {
             var matches = root.GetComponentsInChildren<Transform>(true).Where(t => t.name == name).ToArray();
@@ -877,5 +1140,46 @@ namespace MoSim.EditorTools
         }
 
         private static string F(Vector3 v) => $"({v.x:F3}, {v.y:F3}, {v.z:F3})";
+    }
+
+    /// <summary>
+    /// Lets a step run without clicking the menu: write its name (e.g. "stow-breakaway") to
+    /// Temp/ArkansasPreloads.request in the project folder. It is picked up after the next script reload, or
+    /// within a couple of seconds while the Editor is running, then the file is deleted. Temp/ is not in git.
+    /// </summary>
+    [InitializeOnLoad]
+    internal static class ArkansasToolRequests
+    {
+        private const string RequestPath = "Temp/ArkansasPreloads.request";
+        private static double _nextCheck;
+
+        static ArkansasToolRequests()
+        {
+            EditorApplication.delayCall += Check;
+            EditorApplication.update += Poll;
+        }
+
+        private static void Poll()
+        {
+            if (EditorApplication.timeSinceStartup < _nextCheck) return;
+            _nextCheck = EditorApplication.timeSinceStartup + 2.0;
+            Check();
+        }
+
+        private static void Check()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || !File.Exists(RequestPath)) return;
+            string action;
+            try
+            {
+                action = File.ReadAllText(RequestPath).Trim();
+                File.Delete(RequestPath);
+            }
+            catch (IOException)
+            {
+                return;   // still being written; try again next poll
+            }
+            ArkansasPreloadsAndSpawnSelect.RunRequest(action);
+        }
     }
 }

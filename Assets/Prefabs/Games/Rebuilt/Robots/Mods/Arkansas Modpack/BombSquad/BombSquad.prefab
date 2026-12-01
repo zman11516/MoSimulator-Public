@@ -16756,8 +16756,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3533392965526195020}
   serializedVersion: 2
-  m_LocalRotation: {x: 1, y: -0, z: -0, w: 0.00000019470718}
-  m_LocalPosition: {x: -0.0241295, y: 0.071, z: 0.0964}
+  m_LocalRotation: {x: 0.34201986, y: -0, z: -0, w: 0.93969274}
+  m_LocalPosition: {x: -0.0241295, y: 0.11727103, z: 0.5693212}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -24397,7 +24397,7 @@ MonoBehaviour:
   hoodOffsetDegrees: 5
   intakeDeployedAngle: 0
   intakeStowedAngle: -140
-  startIntakeStowed: 1
+  intakePrefabAngle: -140
   agitateWhileShooting: 1
   agitateDelay: 1.5
   agitateAngle: -52
@@ -39698,7 +39698,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &6098215618331408448
 Transform:
   m_ObjectHideFlags: 0
@@ -46920,6 +46920,7 @@ GameObject:
   - component: {fileID: 9100000000000000104}
   - component: {fileID: 9100000000000000105}
   - component: {fileID: 9100000000000000106}
+  - component: {fileID: 7398266894922578940}
   m_Layer: 0
   m_Name: Net
   m_TagString: Untagged
@@ -47091,6 +47092,24 @@ MonoBehaviour:
     m_Bits: 4096
   collisionSubstepInterval: 2
   anchorBorderFraction: 1
+--- !u!114 &7398266894922578940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9100000000000000101}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae6df77482733bc49bc98792cd511d8e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  nets:
+  - {fileID: 9100000000000000106}
+  arm: {fileID: 1259112976454267399}
+  armPivot: {x: 0.024, y: -0.1092, z: -0.22804}
+  restAngle: 140
+  riders: []
 --- !u!1 &9100000000000000201
 GameObject:
   m_ObjectHideFlags: 0

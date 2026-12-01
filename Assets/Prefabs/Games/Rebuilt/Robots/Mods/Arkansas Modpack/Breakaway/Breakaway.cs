@@ -48,9 +48,11 @@ public class Breakaway : RebuiltTurretRobot
 
     [Header("Mechanism Values")]
     [SerializeField] private float intakeDeployedAngle = 0f;      // the CAD pose is deployed
-    [SerializeField] private bool startIntakeStowed = true;       // spawn with the arm folded inside the frame (not the CAD pose)
     [SerializeField] private float intakeStowedAngle = -120f;     // folded back over the hopper: 20.4" tall (at -100 the arm
                                                                   // stood 21.6", ~1 cm under the trench bar, and wedged)
+    // the angle the arm (and the pivot plates riding on it) is posed at in the prefab: the prefab holds it stowed,
+    // inside the frame. GenericJoint reads the prefab pose as 0, so targets are sent relative to this; 0 = CAD pose
+    [SerializeField] private float intakePrefabAngle = 0f;
     [SerializeField] private float hopperExtendedDistance = 12f;  // inches the extension slides out (set from the CAD)
     [SerializeField] private float hoodMaxAngle = 40f;            // degrees from the CAD pose
     [SerializeField] private float hoodStowAngle = -25f;          // stowed hood angle when not shooting (to clear the trench)
@@ -211,6 +213,7 @@ public class Breakaway : RebuiltTurretRobot
 
         _hopperOut = false;
         _hopperLocked = false;
+        CacheArmPrefabToCad();
         FindPivotPlates();
         FindBumperGuide();
         AddFuelBackstop();
@@ -223,42 +226,32 @@ public class Breakaway : RebuiltTurretRobot
     protected override void LateInit()
     {
         base.LateInit();
-        StowIntakeAtSpawn();
         // Run after every Start() so InteractionRoller's runtime Wheel_InternalCore colliders are ignored too.
         IgnoreSelfCollisions();
         AddCentringGuides();
     }
 
-    // The prefab holds the arm in its CAD (deployed) pose and GenericJoint.Start() records that pose as the angle
-    // reference, so the prefab stays as it is: after every Start() the arm is turned about its joint (free X axis,
-    // anchor on the pivot shaft) to the stowed angle, so the robot spawns with the intake inside the frame instead of
-    // swinging up from deployed. Everything on the arm moves with it.
-    private void StowIntakeAtSpawn()
+    // The prefab holds the arm (and the pivot plates resting on it) at intakePrefabAngle: stowed, inside the frame.
+    // GenericJoint.Start() records that pose as its angle reference. The pivot plates' latched pose and the bumper
+    // guide's swing direction are defined in the CAD (deployed) pose, so this caches the turn that takes anything
+    // riding with the arm from its prefab pose to the CAD pose: about the arm's joint (its parent's X axis, anchor on
+    // the pivot shaft) by intakeDeployedAngle - intakePrefabAngle.
+    private Vector3 _toCadPivot;
+    private Quaternion _toCadTurn = Quaternion.identity;
+
+    private void CacheArmPrefabToCad()
     {
-        if (!startIntakeStowed || intakeJoint == null) return;
+        _toCadTurn = Quaternion.identity;
+        if (intakeJoint == null) return;
         Transform arm = intakeJoint.transform;
-        if (arm.parent == null) return;
         var joint = arm.GetComponent<ConfigurableJoint>();
-        Vector3 pivot = arm.TransformPoint(joint != null ? joint.anchor : Vector3.zero);
-
-        // GenericJoint reads the angle about the parent's X axis (localRotation), CAD pose = intakeDeployedAngle
-        Quaternion newLocal = Quaternion.AngleAxis(intakeStowedAngle - intakeDeployedAngle, Vector3.right) * arm.localRotation;
-        Quaternion newWorld = arm.parent.rotation * newLocal;
-        Quaternion delta = newWorld * Quaternion.Inverse(arm.rotation);
-        Vector3 newPos = pivot + delta * (arm.position - pivot);
-
-        arm.SetPositionAndRotation(newPos, newWorld);
-        var armRb = arm.GetComponent<Rigidbody>();
-        if (armRb != null)
-        {
-            armRb.position = newPos;
-            armRb.rotation = newWorld;
-            armRb.velocity = Vector3.zero;
-            armRb.angularVelocity = Vector3.zero;
-        }
-        Physics.SyncTransforms();
-        if (debugShooting) Debug.Log($"[Breakaway] intake spawned stowed: arm turned {intakeStowedAngle - intakeDeployedAngle:F0} deg from the CAD pose");
+        _toCadPivot = arm.TransformPoint(joint != null ? joint.anchor : Vector3.zero);
+        Vector3 axis = arm.parent != null ? arm.parent.TransformDirection(Vector3.right) : arm.right;
+        _toCadTurn = Quaternion.AngleAxis(intakeDeployedAngle - intakePrefabAngle, axis);
     }
+
+    private Vector3 ToCadPoint(Vector3 world) => _toCadPivot + _toCadTurn * (world - _toCadPivot);
+    private Vector3 ToCadDirection(Vector3 world) => _toCadTurn * world;
 
     private static PhysicMaterial Frictionless(string name) => new PhysicMaterial(name)
     {
@@ -502,8 +495,8 @@ public class Breakaway : RebuiltTurretRobot
     {
         turret.Align();
         hoodJoint.SetTargetAngle(_hoodTarget).withAxis(JointAxis.X);
-        // the prefab holds the arm in its CAD (deployed) pose: that pose reads as intakeDeployedAngle
-        intakeJoint.SetTargetAngle(_intakeTarget).withAxis(JointAxis.X).useCustomStartingOffset(intakeDeployedAngle);
+        // the prefab pose reads as 0 and sits at intakePrefabAngle (stowed), so the target is relative to it
+        intakeJoint.SetTargetAngle(_intakeTarget - intakePrefabAngle).withAxis(JointAxis.X).useCustomStartingOffset(intakeDeployedAngle);
         // the extension starts retracted inside the frame (0), slides out once, then locks there (like CC's hopper)
         if (!_hopperLocked)
         {
@@ -519,9 +512,9 @@ public class Breakaway : RebuiltTurretRobot
         UpdateBumperGuide();
     }
 
-    // GenericJoint.GetAngle() wraps to 0..360 (stowed -120 reads 240): bring it into -180..180 around 0 so
-    // intakeStowedAngle / intakeDeployedAngle comparisons work
-    private float ArmAngle() => Mathf.DeltaAngle(0f, (float)intakeJoint.GetAngle());
+    // GenericJoint.GetAngle() is measured from the prefab pose and wraps to 0..360: add the prefab pose's angle and
+    // bring it into -180..180 so intakeStowedAngle / intakeDeployedAngle comparisons work
+    private float ArmAngle() => Mathf.DeltaAngle(0f, (float)intakeJoint.GetAngle() + intakePrefabAngle);
 
     // ---- bumper guide: starts swung back, the bumper pushes it into place on the first deploy, then it stays
     private static Vector3 RendererCentre(Transform t)
@@ -567,7 +560,7 @@ public class Breakaway : RebuiltTurretRobot
         }
         Transform arm = intakeJoint.transform;
         var all = arm.GetComponentsInChildren<Transform>(true);
-        // the arm turns about its parent's X axis (see StowIntakeAtSpawn); the guide's hinge is parallel to it
+        // the arm turns about its parent's X axis (see CacheArmPrefabToCad); the guide's hinge is parallel to it
         Vector3 armAxis = arm.parent != null ? arm.parent.TransformDirection(Vector3.right) : arm.right;
         if (!FindGuidePivot(all, bumperGuidePivotNames, armAxis, out Vector3 pivot, out Vector3 axis))
         {
@@ -590,13 +583,15 @@ public class Breakaway : RebuiltTurretRobot
             return;
         }
 
-        // "back" = the guide's bottom swings toward the robot's centre of mass (inside the frame)
+        // "back" = the guide's bottom swings toward the robot's centre of mass (inside the frame), judged with the
+        // arm in its CAD (deployed) pose, where the guide meets the bumper (the prefab holds the arm stowed)
         Vector3 bottom = Vector3.zero;
         foreach (var t in parts) bottom += RendererCentre(t);
         bottom /= parts.Length;
-        Vector3 inward = (rb != null ? rb.worldCenterOfMass : transform.position) - pivot;
+        Vector3 cadPivot = ToCadPoint(pivot), cadBottom = ToCadPoint(bottom), cadAxis = ToCadDirection(axis);
+        Vector3 inward = (rb != null ? rb.worldCenterOfMass : transform.position) - cadPivot;
         inward -= Vector3.Dot(inward, transform.up) * transform.up;   // horizontal
-        Vector3 moved = Quaternion.AngleAxis(5f, axis) * (bottom - pivot) - (bottom - pivot);
+        Vector3 moved = Quaternion.AngleAxis(5f, cadAxis) * (cadBottom - cadPivot) - (cadBottom - cadPivot);
         if (Vector3.Dot(moved, inward) < 0f) axis = -axis;
 
         foreach (var t in parts)
@@ -667,11 +662,16 @@ public class Breakaway : RebuiltTurretRobot
         foreach (var t in GetComponentsInChildren<Transform>(true))
         {
             if (!names.Contains(t.name) || t.parent == null || t.IsChildOf(arm)) continue;
-            // the prefab holds the arm in its CAD (deployed) pose, so this is the plate's pose in the arm frame
+            // the prefab rests the plates on the arm (both at intakePrefabAngle), so this is the plate's pose in the
+            // arm frame; their latched pose is that same pose turned with the arm to the CAD (deployed) angle
             Matrix4x4 armInParent = t.parent.worldToLocalMatrix * arm.localToWorldMatrix;
+            Vector3 cadWorldPos = ToCadPoint(t.position);
+            Quaternion cadWorldRot = _toCadTurn * t.rotation;
             _pivotPlates.Add(new PivotPlate
             {
-                t = t, cadPos = t.localPosition, cadRot = t.localRotation,
+                t = t,
+                cadPos = t.parent.InverseTransformPoint(cadWorldPos),
+                cadRot = Quaternion.Inverse(t.parent.rotation) * cadWorldRot,
                 inArm = armInParent.inverse * Matrix4x4.TRS(t.localPosition, t.localRotation, Vector3.one)
             });
         }

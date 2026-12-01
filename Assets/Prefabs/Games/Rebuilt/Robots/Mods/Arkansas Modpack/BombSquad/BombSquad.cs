@@ -55,10 +55,12 @@ public class BombSquad : RebuiltRobotBase
     [SerializeField] private float hoodOffsetDegrees = 0f;        // added to the map hood angle (still clamped to hoodMaxAngle)
 
     [Header("Intake")]
-    // angles are measured from the prefab pose (0)
+    // angles are measured from the CAD (deployed) pose (0)
     [SerializeField] private float intakeDeployedAngle = 0f;
     [SerializeField] private float intakeStowedAngle = -106f;   // folded up and back inside the frame
-    [SerializeField] private bool startIntakeStowed = true;     // spawn with the arm folded inside the frame (not the CAD pose)
+    // the angle the arm is posed at in the prefab (the prefab holds it stowed, inside the frame). GenericJoint reads
+    // the prefab pose as 0, so targets are sent relative to this; 0 = the prefab is in the CAD pose
+    [SerializeField] private float intakePrefabAngle = 0f;
     [SerializeField] private bool agitateWhileShooting = true;
     [SerializeField] private float agitateDelay = 1.5f;         // s after shooting starts
     [SerializeField] private float agitateAngle = -65f;         // arm angle at the top of each swing
@@ -135,42 +137,6 @@ public class BombSquad : RebuiltRobotBase
         Scheduler.AddSubsystems(Intake, Hopper, HandleAutoAim, Shooter);
         Scheduler.AddProtectedSystem(UpdateJoints);
         Scheduler.AddLateRecursive(UpdatePids);
-    }
-
-    protected override void LateInit()
-    {
-        base.LateInit();
-        StowIntakeAtSpawn();
-    }
-
-    // The prefab holds the arm in its CAD (deployed) pose and GenericJoint.Start() records that pose as the angle
-    // reference, so the prefab stays as it is: after every Start() the arm is turned about its joint (X axis, anchor
-    // on the pivot shaft) to the stowed angle, so the robot spawns with the intake inside the frame instead of
-    // swinging up from deployed. Everything on the arm moves with it. (Same approach as Breakaway.)
-    private void StowIntakeAtSpawn()
-    {
-        if (!startIntakeStowed || intakeJoint == null) return;
-        Transform arm = intakeJoint.transform;
-        if (arm.parent == null) return;
-        Vector3 pivot = arm.TransformPoint(_intakeCfg != null ? _intakeCfg.anchor : Vector3.zero);
-
-        // GenericJoint reads the angle about the parent's X axis (localRotation), CAD pose = intakeDeployedAngle
-        Quaternion newLocal = Quaternion.AngleAxis(intakeStowedAngle - intakeDeployedAngle, Vector3.right) * arm.localRotation;
-        Quaternion newWorld = arm.parent.rotation * newLocal;
-        Quaternion delta = newWorld * Quaternion.Inverse(arm.rotation);
-        Vector3 newPos = pivot + delta * (arm.position - pivot);
-
-        arm.SetPositionAndRotation(newPos, newWorld);
-        var armRb = arm.GetComponent<Rigidbody>();
-        if (armRb != null)
-        {
-            armRb.position = newPos;
-            armRb.rotation = newWorld;
-            armRb.velocity = Vector3.zero;
-            armRb.angularVelocity = Vector3.zero;
-        }
-        Physics.SyncTransforms();
-        if (debugShooting) Debug.Log($"[BombSquad] intake spawned stowed: arm turned {intakeStowedAngle - intakeDeployedAngle:F0} deg from the CAD pose");
     }
 
     // Fake solid backer: the hood is three rods with gaps between them. Invisible box colliders bridge each pair of
@@ -392,8 +358,8 @@ public class BombSquad : RebuiltRobotBase
         }
         _wasEnabled = enabled;
 
-        // the prefab pose reads as 0
-        intakeJoint.SetTargetAngle(_intakeTarget).withAxis(JointAxis.X).useCustomStartingOffset(0f);
+        // the prefab pose reads as 0 and sits at intakePrefabAngle (stowed), so the target is relative to it
+        intakeJoint.SetTargetAngle(_intakeTarget - intakePrefabAngle).withAxis(JointAxis.X).useCustomStartingOffset(0f);
         if (_intakeCfg != null && enabled)
         {
             var drive = _intakeCfg.angularXDrive;
@@ -416,7 +382,7 @@ public class BombSquad : RebuiltRobotBase
         if (!debugShooting || !(ShootHeld || IntakeAction) || Time.time < _nextDebug) return;
         _nextDebug = Time.time + 0.5f;
         Debug.Log($"[BombSquad] intake={(bool)IntakeAction} deployed={_intakeDeployed} " +
-                  $"arm={(float)intakeJoint.GetAngle():F0}/{_intakeTarget:F0} agitating={_agitating} | " +
+                  $"arm={Mathf.DeltaAngle(0f, (float)intakeJoint.GetAngle() + intakePrefabAngle):F0}/{_intakeTarget:F0} agitating={_agitating} | " +
                   $"outtake={(bool)OuttakeAction} manual={(bool)ManualShoot} pass={(bool)AutoPass} passing={_passing} " +
                   $"aimErr={_aim.GetRotationError():F1} aligned={Aligned()} " +
                   $"hood={Mathf.DeltaAngle(0f, (float)hoodJoint.GetAngle()):F1}/{_hoodTarget:F1} nearTrench={NearTrench()} " +
