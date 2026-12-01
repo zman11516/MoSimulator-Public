@@ -86,6 +86,9 @@ namespace MoSim.EditorTools
         [MenuItem("Tools/Obsidian Shot Mapper/Run Consistency Study")]
         public static void RunStudyMenu() => Debug.Log("[ObsidianShotMapper] " + RunAutoMap("study"));
 
+        [MenuItem("Tools/Obsidian Shot Mapper/Verify Applied Map")]
+        public static void RunVerifyMenu() => Debug.Log("[ObsidianShotMapper] " + RunAutoMap("verify"));
+
         [MenuItem("Tools/Obsidian Shot Mapper/Status")]
         public static void StatusMenu() => Debug.Log("[ObsidianShotMapper] " + GetStatus());
 
@@ -143,11 +146,13 @@ namespace MoSim.EditorTools
             var go = new GameObject("ObsidianShotMapperRunner") { hideFlags = HideFlags.DontSave };
             UnityEngine.Object.DontDestroyOnLoad(go);
             _runner = go.AddComponent<MapperRunner>();
-            bool study = SessionState.GetString(ModeKey, "map") == "study";
-            _runner.StartJob(job, study);
-            _lastStatus = study
+            string mode = SessionState.GetString(ModeKey, "map");
+            _runner.StartJob(job, mode);
+            _lastStatus = mode == "study"
                 ? $"Started consistency study at {job.studyDistance:F1} m, {job.studyRpm:F0} rpm, hood {job.studyHood:F0}"
-                : $"Started auto map: {job.distances.Length} distance(s) x {job.hoodAngles.Length} hood angle(s)";
+                : mode == "verify"
+                    ? "Started applied-map verification"
+                    : $"Started auto map: {job.distances.Length} distance(s) x {job.hoodAngles.Length} hood angle(s)";
             return _lastStatus;
         }
 
@@ -241,14 +246,14 @@ namespace MoSim.EditorTools
             public float hopperExtraWait = 4.0f;
             public bool deployIntakeOnce = true;
             // horizontal turret-to-hub distances (m), measured straight out from the hub into the alliance zone
-            public float[] distances = { 1.8f, 2.3f, 2.8f, 3.3f, 3.8f, 4.2f };
+            public float[] distances = { 2.0f, 2.3f, 2.8f, 3.3f, 3.8f, 4.2f };
             public float lateralOffset = 0f;   // m sideways from the hub centre line
             public float robotYawDeg = 0f;
             public float[] hoodAngles = { 0f, 8f, 16f, 24f, 32f };
-            public float rpmStart = 1400f;
-            public float rpmStep = 300f;
-            public float rpmMin = 600f;
-            public float rpmMax = 6000f;
+            public float rpmStart = 4200f;
+            public float rpmStep = 400f;
+            public float rpmMin = 1200f;
+            public float rpmMax = 7200f;
             public int sweepBalls = 2;
             public int verifyBalls = 6;
             public int minScoredToAccept = 4;   // a verify volley must score at least this many to become a map point
@@ -259,7 +264,7 @@ namespace MoSim.EditorTools
             // One hood angle per distance (same order as distances), flatter for longer shots, so neighbouring map
             // points are the same kind of shot. If the scheduled angle can't score, +/- tolerance is tried.
             public bool useHoodSchedule = true;
-            public float[] hoodSchedule = { 16f, 20f, 22f, 24f, 28f, 30f };
+            public float[] hoodSchedule = { 16f, 16f, 18f, 20f, 24f, 24f };
             public float hoodScheduleTolerance = 4f;
 
             // aim calibration before mapping (centres the sideways miss by adjusting the turret's angleOffset)
@@ -314,7 +319,7 @@ namespace MoSim.EditorTools
         {
             public int fired, launched, crossed, scored;
             public float medianDr = float.NaN, avgDr = float.NaN, avgDLat = float.NaN, avgTof = float.NaN;
-            public float avgSpeed = float.NaN, avgPitch = float.NaN, avgLaunchY = float.NaN;
+            public float avgSpeed = float.NaN, avgPitch = float.NaN, avgLaunchY = float.NaN, avgYawDeg = float.NaN;
             public float speedStd = float.NaN, pitchStd = float.NaN, drStd = float.NaN;
             public float hoodErrAvg = float.NaN, hoodErrMax = float.NaN, rpmAtLaunchAvg = float.NaN, spinAvg = float.NaN;
             public readonly List<string> perBall = new();
@@ -357,16 +362,16 @@ namespace MoSim.EditorTools
             private static readonly FieldInfo LastScoredTimeField =
                 typeof(RebuiltGamePieceController).GetField("_lastScoredTime", BindingFlags.Instance | BindingFlags.NonPublic);
 
-            private bool _study;
+            private string _mode = "map";
             private readonly List<Bounds> _towerBounds = new();
             private RollerGroup _shooterWheels;
             private Transform _hoodArc;
             private PidConstants _hoodPid;
 
-            public void StartJob(MapJob job, bool study)
+            public void StartJob(MapJob job, string mode)
             {
                 _job = job;
-                _study = study;
+                _mode = mode;
                 StartCoroutine(Run());
             }
 
@@ -471,10 +476,17 @@ namespace MoSim.EditorTools
 
                 FindTower();
 
-                if (_study)
+                if (_mode == "study")
                 {
                     yield return Study();
                     RestoreMaps();
+                    SetKeys(false, false);
+                    Finish();
+                    yield break;
+                }
+                if (_mode == "verify")
+                {
+                    yield return VerifyAppliedMap();
                     SetKeys(false, false);
                     Finish();
                     yield break;
@@ -518,6 +530,8 @@ namespace MoSim.EditorTools
                         float rShort = float.NaN, drShort = float.NaN, rLong = float.NaN, drLong = float.NaN;
                         float rpm = startRpm;
                         ShotStats s = null;
+                        int zeroLaunchStreak = 0;
+                        float prevSpeed = float.NaN;
                         for (int guard = 0; guard < 24; guard++)
                         {
                             StatusSummary = $"{tag} sweeping {rpm:F0} rpm";
@@ -525,9 +539,21 @@ namespace MoSim.EditorTools
                             float vReq = RequiredSpeed(s.horizDistance, _hubPos.y - s.avgLaunchY, s.avgPitch);
                             _log.AppendLine($"  {tag} rpm {rpm,5:F0}: launched {s.launched}/{s.fired} crossed {s.crossed} scored {s.scored} medianDr {F(s.medianDr)} | v0 {s.avgSpeed:F2} m/s pitch {s.avgPitch:F1} deg | needs ~{vReq:F2} m/s");
                             SaveProgress();
-                            if (s.launched == 0) break;   // feeding/shooter problem at this setting: give up on this hood
+                            if (s.launched == 0)
+                            {
+                                zeroLaunchStreak++;
+                                // At low RPM the ball can dribble out below the launch-speed threshold; step up instead of aborting.
+                                if (float.IsNaN(rLong) && rpm < _job.rpmMax - 1f && zeroLaunchStreak < 3)
+                                {
+                                    rShort = rpm;
+                                    rpm = Mathf.Min(_job.rpmMax, Mathf.Max(rpm + _job.rpmStep, rpm * 1.25f));
+                                    continue;
+                                }
+                                break;
+                            }
+                            zeroLaunchStreak = 0;
 
-                            if (!float.IsNaN(s.avgPitch) && float.IsNaN(vReq))
+                            if (s.avgSpeed >= 3.5f && !float.IsNaN(s.avgPitch) && float.IsNaN(vReq))
                             {
                                 // at this launch angle the ball would hit the front of the hub below the rim at any speed
                                 _log.AppendLine($"  {tag} launch angle {s.avgPitch:F1} deg is too flat to clear the hub rim at {s.horizDistance:F1} m, skipping hood");
@@ -535,18 +561,18 @@ namespace MoSim.EditorTools
                                 break;
                             }
                             // estimated rpm that gives the required speed, assuming exit speed scales with rpm
-                            float ratio = !float.IsNaN(vReq) && s.avgSpeed > 0.5f ? vReq / s.avgSpeed : float.NaN;
+                            float ratio = s.avgSpeed >= 3.5f && !float.IsNaN(vReq) ? vReq / s.avgSpeed : float.NaN;
                             if (s.Long)
                             {
                                 rLong = rpm; drLong = s.medianDr;
                                 if (!float.IsNaN(rShort)) break;
+                                if (rpm <= _job.rpmMin) break;
                                 float next = float.IsNaN(ratio) ? rpm - _job.rpmStep : rpm * Mathf.Clamp(ratio, 0.6f, 0.97f);
-                                rpm = Mathf.Min(next, rpm - _job.rpmStep * 0.5f);
-                                if (rpm < _job.rpmMin) break;
+                                rpm = Mathf.Max(_job.rpmMin, Mathf.Min(next, rpm - _job.rpmStep * 0.5f));
                             }
                             else
                             {
-                                if (!float.IsNaN(ratio) && ratio < 0.7f && s.crossed == 0)
+                                if (s.avgSpeed >= 3.5f && !float.IsNaN(ratio) && ratio < 0.7f && s.crossed == 0)
                                 {
                                     // already well over the speed it needs and still not reaching the rim: something
                                     // (usually the hub's front face) is in the way at this angle
@@ -556,9 +582,15 @@ namespace MoSim.EditorTools
                                 }
                                 rShort = rpm; drShort = s.crossed > 0 ? s.medianDr : float.NaN;
                                 if (!float.IsNaN(rLong)) break;
+                                if (rpm >= _job.rpmMax) break;
+                                if (rpm >= 6500f && !float.IsNaN(prevSpeed) && !float.IsNaN(s.avgSpeed) && s.avgSpeed - prevSpeed < 0.03f)
+                                {
+                                    _log.AppendLine($"  {tag} exit speed plateaued at {s.avgSpeed:F2} m/s, stopping sweep");
+                                    break;
+                                }
+                                prevSpeed = s.avgSpeed;
                                 float next = float.IsNaN(ratio) ? rpm + _job.rpmStep : rpm * Mathf.Clamp(ratio, 1.03f, 1.6f);
-                                rpm = Mathf.Max(next, rpm + _job.rpmStep * 0.5f);
-                                if (rpm > _job.rpmMax) break;
+                                rpm = Mathf.Min(_job.rpmMax, Mathf.Max(next, rpm + _job.rpmStep * 0.5f));
                             }
                         }
 
@@ -570,10 +602,13 @@ namespace MoSim.EditorTools
 
                         // Estimate between the bracket ends. A ball that clips the hub's far rim always reads about
                         // +0.78 m however long it was, so a long end at that value is only trusted as "long": halve.
+                        // When the short end didn't reach rim height (dS is NaN) and the long end is already near the hub,
+                        // bias toward the long end so we don't repeatedly land just below the front rim.
                         float Estimate(float rS, float dS, float rL, float dL)
                         {
                             bool linear = !float.IsNaN(dS) && !float.IsNaN(dL) && dL > dS && dL < 0.7f;
-                            float r = linear ? rS + (0f - dS) * (rL - rS) / (dL - dS) : 0.5f * (rS + rL);
+                            float frac = float.IsNaN(dS) && !float.IsNaN(dL) && dL < 0.45f ? 0.72f : 0.5f;
+                            float r = linear ? rS + (0f - dS) * (rL - rS) / (dL - dS) : Mathf.Lerp(rS, rL, frac);
                             return Mathf.Clamp(r, Mathf.Min(rS, rL), Mathf.Max(rS, rL));
                         }
 
@@ -594,6 +629,14 @@ namespace MoSim.EditorTools
 
                         StatusSummary = $"{tag} verifying {rFit:F0} rpm";
                         yield return Volley(spot, rFit, hood, _job.verifyBalls, _job.ballInterval, r => s = r);
+                        if (s.scored < Mathf.Min(_job.minScoredToAccept, _job.verifyBalls) && s.crossed == 0 && !float.IsNaN(drLong) && drLong < 0.5f)
+                        {
+                            float rRetry = Mathf.Lerp(rFit, rLong, 0.65f);
+                            StatusSummary = $"{tag} re-verifying {rRetry:F0} rpm";
+                            yield return Volley(spot, rRetry, hood, _job.verifyBalls, _job.ballInterval, r => s = r);
+                            rFit = rRetry;
+                            lastRpmForHood[hood] = rFit;
+                        }
                         var fp = new FitPoint
                         {
                             horizDistance = s.horizDistance,
@@ -635,14 +678,18 @@ namespace MoSim.EditorTools
 
             // ---------------- one volley ----------------
             private IEnumerator Volley(Vector3 spot, float rpm, float hood, int balls, float interval, Action<ShotStats> done)
-                => Volley(spot, rpm, hood, balls, interval, _job.feedFromHopper, done);
+                => Volley(spot, rpm, hood, balls, interval, _job.feedFromHopper, false, done);
 
             private IEnumerator Volley(Vector3 spot, float rpm, float hood, int balls, float interval, bool hopper, Action<ShotStats> done)
+                => Volley(spot, rpm, hood, balls, interval, hopper, false, done);
+
+            private IEnumerator Volley(Vector3 spot, float rpm, float hood, int balls, float interval, bool hopper, bool usePrefabMap, Action<ShotStats> done)
             {
                 KeepMatchEnabled();
                 CleanupBalls();
                 SetKeys(false, false);
-                SetOverride(rpm, hood);
+                if (usePrefabMap) RestoreMaps();
+                else SetOverride(rpm, hood);
 
                 // place the robot so the turret sits on the chosen spot
                 var pos = new Vector3(spot.x, _spawnY, spot.z);
@@ -703,6 +750,7 @@ namespace MoSim.EditorTools
                         stats.avgSpeed = measured.Average(b => b.launchSpeed);
                         stats.avgPitch = measured.Average(b => b.launchPitch);
                         stats.avgLaunchY = measured.Average(b => b.launchY);
+                        stats.avgYawDeg = measured.Average(b => b.launchYawDeg);
                         stats.speedStd = Std(measured.Select(b => b.launchSpeed));
                         stats.pitchStd = Std(measured.Select(b => b.launchPitch));
                         stats.hoodErrAvg = measured.Average(b => b.hoodErr);
@@ -744,7 +792,7 @@ namespace MoSim.EditorTools
                 public Vector3 prevPos;
                 public bool launched, crossed, scored;
                 public float dr, dLat, tof;
-                public float launchSpeed, launchPitch, launchY;
+                public float launchSpeed, launchPitch, launchY, launchYawDeg;
                 public float hoodErr, wheelRpm, spin;
                 public bool measured;
             }
@@ -787,6 +835,7 @@ namespace MoSim.EditorTools
                             b.launchSpeed = v.magnitude;
                             b.launchPitch = Mathf.Atan2(v.y, new Vector2(v.x, v.z).magnitude) * Mathf.Rad2Deg;
                             b.launchY = p.y;
+                            b.launchYawDeg = Mathf.Atan2(Vector3.Dot(v, right), Vector3.Dot(v, fwd)) * Mathf.Rad2Deg;
                             b.spin = b.rb.angularVelocity.magnitude;
                             float target = _hoodTargetField != null ? (float)_hoodTargetField.GetValue(_robot) : 0f;
                             b.hoodErr = Mathf.DeltaAngle(target, _hood.GetAngle());
@@ -821,33 +870,35 @@ namespace MoSim.EditorTools
                 if (TurretOffsetField == null) yield break;
                 if (!TryPickSpot(_job.aimCalDistance, out Vector3 spot, out _)) { _log.AppendLine("Aim calibration: no clear spot, skipped"); yield break; }
                 float orig = (float)TurretOffsetField.GetValue(_turret);
+                float calRpm = Mathf.Max(_job.aimCalRpm, 3000f);
                 ShotStats a = null, b = null;
 
-                StatusSummary = "Aim calibration (current offset)";
-                yield return Volley(spot, _job.aimCalRpm, _job.aimCalHood, 4, _job.ballInterval, r => a = r);
+                StatusSummary = $"Aim calibration (current offset, {calRpm:F0} rpm)";
+                yield return Volley(spot, calRpm, _job.aimCalHood, 4, _job.ballInterval, r => a = r);
                 TurretOffsetField.SetValue(_turret, orig + _job.aimCalProbeDeg);
-                StatusSummary = "Aim calibration (probe offset)";
-                yield return Volley(spot, _job.aimCalRpm, _job.aimCalHood, 4, _job.ballInterval, r => b = r);
+                StatusSummary = $"Aim calibration (probe offset, {calRpm:F0} rpm)";
+                yield return Volley(spot, calRpm, _job.aimCalHood, 4, _job.ballInterval, r => b = r);
                 TurretOffsetField.SetValue(_turret, orig);
 
-                if (a.crossed == 0 || b.crossed == 0 || float.IsNaN(a.avgDLat) || float.IsNaN(b.avgDLat))
+                if (float.IsNaN(a.avgYawDeg) || float.IsNaN(b.avgYawDeg))
                 {
-                    _log.AppendLine($"Aim calibration: shots didn't come down through rim height at {_job.aimCalRpm:F0} rpm / hood {_job.aimCalHood:F0} (crossed {a.crossed}, {b.crossed}); aim left at {orig:F1}");
+                    _log.AppendLine($"Aim calibration: shots did not launch cleanly at {calRpm:F0} rpm / hood {_job.aimCalHood:F0} (launched {a.launched}, {b.launched}); aim left at {orig:F1}");
                     yield break;
                 }
-                float slope = (b.avgDLat - a.avgDLat) / _job.aimCalProbeDeg;   // metres of sideways miss per degree
-                if (Mathf.Abs(slope) < 0.005f)
+                float deltaYaw = b.avgYawDeg - a.avgYawDeg;
+                if (Mathf.Abs(deltaYaw) < 0.5f)
                 {
-                    _log.AppendLine($"Aim calibration: sideways miss barely moved with the offset (dLat {a.avgDLat:+0.00;-0.00} -> {b.avgDLat:+0.00;-0.00}); aim left at {orig:F1}");
+                    _log.AppendLine($"Aim calibration: launch yaw barely moved with the offset (yaw {a.avgYawDeg:+0.00;-0.00} -> {b.avgYawDeg:+0.00;-0.00} deg); aim left at {orig:F1}");
                     yield break;
                 }
-                float corr = Mathf.Clamp(-a.avgDLat / slope, -10f, 10f);
+                float sign = Mathf.Sign(deltaYaw);
+                float corr = Mathf.Clamp(-a.avgYawDeg * sign, -15f, 15f);
                 float newOffset = orig + corr;
                 TurretOffsetField.SetValue(_turret, newOffset);
                 _fit.setTurretOffset = true;
                 _fit.turretAngleOffset = newOffset;
-                _log.AppendLine($"Aim calibration: dLat {a.avgDLat:+0.00;-0.00} m at offset {orig:F1}, {b.avgDLat:+0.00;-0.00} m at {orig + _job.aimCalProbeDeg:F1} " +
-                                $"-> {slope:+0.000;-0.000} m/deg, angleOffset set to {newOffset:F1} for this run");
+                _log.AppendLine($"Aim calibration: launch yaw {a.avgYawDeg:+0.00;-0.00} deg at offset {orig:F1}, {b.avgYawDeg:+0.00;-0.00} deg at {orig + _job.aimCalProbeDeg:F1} " +
+                                $"-> sign {sign:+0;-0}, angleOffset set to {newOffset:F1} for this run");
                 SaveProgress();
             }
 
@@ -1066,6 +1117,45 @@ namespace MoSim.EditorTools
                 ResetVariant();
             }
 
+            private IEnumerator VerifyAppliedMap()
+            {
+                float origYaw = _job.robotYawDeg;
+                var cases = new (float dist, float yaw, string label)[]
+                {
+                    (2.0f, 0f, "mapped 2.0m yaw 0"),
+                    (2.3f, 0f, "mapped 2.3m yaw 0"),
+                    (2.55f, 0f, "interp 2.55m yaw 0"),
+                    (2.8f, 0f, "mapped 2.8m yaw 0"),
+                    (3.05f, 0f, "interp 3.05m yaw 0"),
+                    (3.3f, 0f, "mapped 3.3m yaw 0"),
+                    (3.75f, 45f, "interp 3.75m yaw 45"),
+                    (4.2f, 0f, "mapped 4.2m yaw 0"),
+                };
+                int totalScored = 0, totalFired = 0;
+                _log.AppendLine("VerifyAppliedMap (using prefab interpolation & turret offset, no overrides):");
+                foreach (var c in cases)
+                {
+                    if (!TryPickSpot(c.dist, out Vector3 spot, out float ang))
+                    {
+                        _log.AppendLine($"  [{c.label}] skipped (no clear spot)");
+                        continue;
+                    }
+                    _job.robotYawDeg = c.yaw;
+                    StatusSummary = $"Verify: {c.label}";
+                    ShotStats s = null;
+                    yield return Volley(spot, 0f, 0f, 5, _job.ballInterval, false, true, r => s = r);
+                    totalScored += s.scored;
+                    totalFired += s.fired;
+                    float mapRpm = (float)_fwInterp.Interpolate();
+                    float mapHood = (float)_hoodInterp.Interpolate();
+                    _log.AppendLine($"  [{c.label}] spot ({spot.x:F2},{spot.z:F2}) line {ang:+0;-0;0}deg | map({s.interpDistance:F2}m)->{mapRpm:F0}rpm hood {mapHood:F0} | " +
+                                    $"scored {s.scored}/{s.fired} launched {s.launched} wheel {s.rpmAtLaunchAvg:F0} hoodErr {s.hoodErrAvg:+0.0;-0.0;0.0} avgDr {F(s.avgDr)} avgDLat {F(s.avgDLat)} tof {F(s.avgTof)} v0 {s.avgSpeed:F2}");
+                    SaveProgress();
+                }
+                _job.robotYawDeg = origYaw;
+                _log.AppendLine($"VerifyAppliedMap TOTAL: {totalScored}/{totalFired} scored");
+            }
+
             // ---------------- helpers ----------------
             private void SetOverride(float rpm, float hood)
             {
@@ -1240,7 +1330,8 @@ namespace MoSim.EditorTools
             {
                 Directory.CreateDirectory("Logs");
                 File.WriteAllText(LogTxtPath, _log.ToString());
-                File.WriteAllText(FitJsonPath, JsonUtility.ToJson(_fit, true));
+                if (_mode != "verify")
+                    File.WriteAllText(FitJsonPath, JsonUtility.ToJson(_fit, true));
             }
 
             private void Finish()

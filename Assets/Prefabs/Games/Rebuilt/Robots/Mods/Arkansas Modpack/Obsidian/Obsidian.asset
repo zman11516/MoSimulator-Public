@@ -19,9 +19,9 @@ MonoBehaviour:
     displayName: Obsidian
     robotPrefab: {fileID: 1529674973660865538, guid: 0d9e9c52c9e8a0d4db9a45b34a8062dd,
       type: 3}
-    mainMenuPrefab: {fileID: 8922007733709828739, guid: 49016033eb6993f42abf4f73ac34454c,
+    mainMenuPrefab: {fileID: 2306357346451822369, guid: 49016033eb6993f42abf4f73ac34454c,
       type: 3}
-    spawnSelectionPrefab: {fileID: 2635993323459606895, guid: 8463b7f94586c1a4ebee12b9892fd8a4,
+    spawnSelectionPrefab: {fileID: 2766596583810520363, guid: 8463b7f94586c1a4ebee12b9892fd8a4,
       type: 3}
     preloadGamePiece: {fileID: 0}
     tutorialCards:

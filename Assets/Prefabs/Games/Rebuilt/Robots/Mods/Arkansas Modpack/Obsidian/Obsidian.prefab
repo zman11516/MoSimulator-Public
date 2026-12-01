@@ -7482,6 +7482,7 @@ GameObject:
   - component: {fileID: 6026780158158587048}
   - component: {fileID: 3790395638630479500}
   - component: {fileID: 3368130035008066234}
+  - component: {fileID: 4404600354142382364}
   m_Layer: 0
   m_Name: 5454-26-P-5101
   m_TagString: Untagged
@@ -7556,6 +7557,27 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &4404600354142382364
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1095839038663896827}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.004749998, y: 0.17, z: 0.33240867}
+  m_Center: {x: -0.217075, y: -0.47, z: 0.079586856}
 --- !u!1 &1101148433721593228
 GameObject:
   m_ObjectHideFlags: 0
@@ -9731,7 +9753,7 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 4500
+  rpm: 3500
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
@@ -10632,7 +10654,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1569743079071173769}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.21949826, y: 0.7567978, z: 0.31347603, w: -0.5299156}
+  m_LocalRotation: {x: 0.22840542, y: 0.7412759, z: 0.30704665, w: -0.5514194}
   m_LocalPosition: {x: -0.233, y: -0.445, z: 0.046}
   m_LocalScale: {x: 0.9999995, y: 0.99999964, z: 0.99999976}
   m_ConstrainProportionsScale: 0
@@ -10651,18 +10673,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0d77fda6c744f14aa8a835839b87a13, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  radius: 2
+  radius: 3
   length: 5
   useBeltMode: 0
   beltLength: 10
-  maxSquish: 1.25
+  maxSquish: 2.25
   coreFriction: 1
   coreBounce: 0
   rpm: -3500
   compressionStiffness: 3000
   compressionDamping: 150
   scrubForces: 0
-  motorSlipResponse: 0.15
+  motorSlipResponse: 0.3
   frictionCoupledToNormal: 1
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -16039,7 +16061,7 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: -4500
+  rpm: -3500
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
@@ -16642,7 +16664,7 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 4500
+  rpm: 3500
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
@@ -18760,7 +18782,7 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: -4500
+  rpm: -3500
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
@@ -44263,7 +44285,7 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: -4500
+  rpm: -3500
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
@@ -46819,6 +46841,7 @@ GameObject:
   - component: {fileID: 7419626069456313031}
   - component: {fileID: 7935640310157723049}
   - component: {fileID: 59398290543267579}
+  - component: {fileID: 1612120994413117846}
   m_Layer: 0
   m_Name: 5454-26-P-5103
   m_TagString: Untagged
@@ -46893,6 +46916,27 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &1612120994413117846
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7059531870356383884}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.0047500017, y: 0.17, z: 0.33240867}
+  m_Center: {x: -0.062325, y: -0.47, z: 0.079586856}
 --- !u!1 &7073148396040639231
 GameObject:
   m_ObjectHideFlags: 0
@@ -60228,7 +60272,7 @@ MonoBehaviour:
   useTargetPosition: 0
   referencePoint: {fileID: 4997057051320102005}
   turretAxis: 1
-  angleOffset: 73.1474
+  angleOffset: 75.269424
   flipDirection: 0
   useStartingOffset: 0
   wrappingSettings:
@@ -61641,51 +61685,27 @@ MonoBehaviour:
     Isaturation: 5
   flywheelInterpolation:
     interpolationMap:
-    - distance: 2.3990006
-      value: 1572.0618
-    - distance: 2.7937813
-      value: 1450.0674
-    - distance: 3.217949
-      value: 1520.8677
-    - distance: 3.7
-      value: 1615
-    - distance: 4.2
-      value: 1713
-    - distance: 4.8
-      value: 1824
-    - distance: 5.5
-      value: 1947
-    - distance: 6.3
-      value: 2077
-    - distance: 7.2
-      value: 2214
-    - distance: 8.2
-      value: 2357
+    - distance: 2.545847
+      value: 1602.3381
+    - distance: 2.7877126
+      value: 1584.4768
+    - distance: 3.2126822
+      value: 1885.2386
+    - distance: 3.6566813
+      value: 1957.3639
     Distance: 0
     Output: 0
     transformOverride: {fileID: 0}
   hoodInterpolation:
     interpolationMap:
-    - distance: 2.3990006
-      value: 16
-    - distance: 2.7937813
-      value: 20
-    - distance: 3.217949
+    - distance: 2.545847
+      value: 14
+    - distance: 2.7877126
+      value: 18
+    - distance: 3.2126822
       value: 22
-    - distance: 3.7
-      value: 23
-    - distance: 4.2
+    - distance: 3.6566813
       value: 24
-    - distance: 4.8
-      value: 25
-    - distance: 5.5
-      value: 26
-    - distance: 6.3
-      value: 27
-    - distance: 7.2
-      value: 28
-    - distance: 8.2
-      value: 28
     Distance: 0
     Output: 0
     transformOverride: {fileID: 0}
@@ -61709,7 +61729,7 @@ MonoBehaviour:
   turretTolerance: 5
   feedHoldToleranceMultiplier: 1.5
   trenchClearDistance: 0.25
-  generateHoodArc: 0
+  generateHoodArc: 1
   hoodArcRadius: 0.2
   hoodArcEntryRadius: 0.24
   hoodArcStartAngle: -40
@@ -61731,9 +61751,10 @@ MonoBehaviour:
   passingDriveMultiplier: 0.56
   passingTurnMultiplier: 0.56
   tofByDistance:
-  - {x: 1.8000076, y: 1.0265127}
-  - {x: 2.300008, y: 0.99241954}
-  - {x: 2.8000035, y: 0.9788475}
+  - {x: 2.000007, y: 0.7639332}
+  - {x: 2.300007, y: 0.74903107}
+  - {x: 2.800003, y: 0.77736664}
+  - {x: 3.3000011, y: 0.75797653}
 --- !u!54 &1732370229652341046 stripped
 Rigidbody:
   m_CorrespondingSourceObject: {fileID: 4254681986852745088, guid: fac5411432a8c96498487f1fffc06c74,

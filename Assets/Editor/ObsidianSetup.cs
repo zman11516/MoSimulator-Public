@@ -463,7 +463,7 @@ namespace MoSim.EditorTools
             {
                 ("intakeRollers", armGo.transform, @"^(Deadaxle Tube_|5454-P-2200$)", 0, 2500f, "Intake Roller"),
                 ("spindexerRollers", driveT, @"^(Part 1\.00[45]|Part 2\.00[78]|4"" Colson Performa Wheel.*|2"" ION Compliant Wheel \(30A, 1/2"" Hex Bore\))$", 1, 1500f, "Spindexer Roller"),
-                ("kickerRollers", driveT, @"^(2"" ION Compliant Wheel \(30A, 1/2"" Hex Bore\)\.\d{3}|2"" Stealth Wheel \(50A, 1/2"" Hex Bore\).*)$", 1, 3000f, "Kicker Roller"),
+                ("kickerRollers", driveT, @"^(2"" ION Compliant Wheel \(30A, 1/2"" Hex Bore\)\.\d{3}|2"" Stealth Wheel \(50A, 1/2"" Hex Bore\).*)$", 1, 3500f, "Kicker Roller"),
                 ("shooterWheels", turretPivot.transform, @"^(4"" Stealth Wheel \(40A, 1/2"" Hex Bore\).*|Flywheel \(For 4"" Stealth Wheel\).*)$", 4, 3500f, "Shooter Wheel"),
             };
 
@@ -1202,6 +1202,195 @@ namespace MoSim.EditorTools
             if (saved) stage.ClearDirtiness();
             log.AppendLine(saved ? "SAVED " + PrefabPath : "ERROR save failed");
             return log.ToString();
+        }
+
+        [MenuItem("Tools/Modding/Obsidian: Rebuild MainMenu & SpawnSelect Prefabs")]
+        static void RebuildMenuAndSpawnPrefabsMenu() => Debug.Log("[ObsidianSetup]\n" + RebuildMenuAndSpawnPrefabs());
+
+        public static string RebuildMenuAndSpawnPrefabs()
+        {
+            const string mainMenuPath = Dir + "ObsidianMainMenu.prefab";
+            const string spawnSelectPath = Dir + "ObsidianSpawnSelect.prefab";
+            const string metadataPath = Dir + "Obsidian.asset";
+
+            if (EditorApplication.isPlaying) return "ERROR: exit Play Mode before rebuilding prefabs";
+
+            var sb = new StringBuilder();
+            GameObject menuPrefab = BuildMenuPrefab(mainMenuPath, sb);
+            GameObject spawnPrefab = BuildSpawnSelectPrefab(spawnSelectPath, sb);
+
+            var metadata = AssetDatabase.LoadAssetAtPath<RobotFramework.RobotMetadataSO>(metadataPath);
+            if (metadata != null)
+            {
+                var metaSo = new SerializedObject(metadata);
+                if (menuPrefab != null) metaSo.FindProperty("mainRobot.mainMenuPrefab").objectReferenceValue = menuPrefab;
+                if (spawnPrefab != null) metaSo.FindProperty("mainRobot.spawnSelectionPrefab").objectReferenceValue = spawnPrefab;
+                metaSo.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(metadata);
+                sb.AppendLine("Linked MainMenu & SpawnSelect prefabs on " + metadataPath);
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            return sb.ToString().TrimEnd();
+        }
+
+        static void StowObsidianIntake(GameObject root)
+        {
+            var robot = root.GetComponents<MonoBehaviour>().FirstOrDefault(m => m && m.GetType().Name == "Obsidian");
+            if (robot == null) return;
+            var so = new SerializedObject(robot);
+            float stowedInches = so.FindProperty("intakeStowedDistance")?.floatValue ?? -9.5f;
+            float foldAngle = so.FindProperty("intakeRampFoldAngle")?.floatValue ?? -35f;
+
+            if (so.FindProperty("intakeJoint")?.objectReferenceValue is GenericJoint intakeJoint)
+            {
+                intakeJoint.transform.localPosition += Vector3.forward * (stowedInches * 0.0254f);
+            }
+            if (so.FindProperty("intakeRampPivot")?.objectReferenceValue is Transform rampPivot)
+            {
+                rampPivot.localRotation = Quaternion.Euler(foldAngle, 0f, 0f);
+            }
+        }
+
+        static GameObject BuildMenuPrefab(string destPath, StringBuilder sb)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
+            try
+            {
+                root.name = "ObsidianMainMenu";
+                StowObsidianIntake(root);
+                StripComponents(root, keepColliders: false);
+                var saved = PrefabUtility.SaveAsPrefabAsset(root, destPath);
+                if (saved == null) { sb.AppendLine("ERROR failed to save " + destPath); return null; }
+                sb.AppendLine($"ObsidianMainMenu: saved {destPath} (renderers={saved.GetComponentsInChildren<MeshRenderer>(true).Length})");
+                return saved;
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+
+        static GameObject BuildSpawnSelectPrefab(string destPath, StringBuilder sb)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
+            try
+            {
+                root.name = "ObsidianSpawnSelect";
+                StowObsidianIntake(root);
+
+                MeshRenderer[] bumperMeshes = System.Array.Empty<MeshRenderer>();
+                int materialIndex = 0;
+                var robotBase = root.GetComponent<RobotFramework.RobotBase>();
+                if (robotBase != null)
+                {
+                    var so = new SerializedObject(robotBase);
+                    var bumpersProp = so.FindProperty("bumpers");
+                    if (bumpersProp != null)
+                    {
+                        var meshesProp = bumpersProp.FindPropertyRelative("bumperMeshes");
+                        if (meshesProp != null && meshesProp.arraySize > 0)
+                        {
+                            bumperMeshes = new MeshRenderer[meshesProp.arraySize];
+                            for (int i = 0; i < meshesProp.arraySize; i++)
+                                bumperMeshes[i] = meshesProp.GetArrayElementAtIndex(i).objectReferenceValue as MeshRenderer;
+                        }
+                        var matIndexProp = bumpersProp.FindPropertyRelative("materialIndex");
+                        if (matIndexProp != null) materialIndex = matIndexProp.intValue;
+                    }
+                }
+
+                StripComponents(root, keepColliders: true);
+
+                foreach (var col in root.GetComponentsInChildren<Collider>(true))
+                {
+                    if (col == null) continue;
+                    if (col.isTrigger) Object.DestroyImmediate(col);
+                    else if (col is MeshCollider mc && !mc.convex) mc.convex = true;
+                }
+
+                root.tag = "BlueRobot";
+                int robotLayer = LayerMask.NameToLayer("Robot");
+                if (robotLayer >= 0)
+                {
+                    foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                        t.gameObject.layer = robotLayer;
+                }
+
+                var rb = root.GetComponent<Rigidbody>();
+                if (rb == null) rb = root.AddComponent<Rigidbody>();
+                rb.mass = 98f;
+                rb.drag = 4f;
+                rb.angularDrag = 5f;
+                rb.useGravity = true;
+                rb.isKinematic = false;
+                rb.constraints = RigidbodyConstraints.None;
+
+                var settings = root.GetComponent<RobotFramework.SpawnpointSelectionSettings>();
+                if (settings == null) settings = root.AddComponent<RobotFramework.SpawnpointSelectionSettings>();
+                settings.bumperMeshes = bumperMeshes;
+                settings.materialIndex = materialIndex;
+
+                var saved = PrefabUtility.SaveAsPrefabAsset(root, destPath);
+                if (saved == null) { sb.AppendLine("ERROR failed to save " + destPath); return null; }
+                sb.AppendLine($"ObsidianSpawnSelect: saved {destPath} (renderers={saved.GetComponentsInChildren<MeshRenderer>(true).Length}, colliders={saved.GetComponentsInChildren<Collider>(true).Length})");
+                return saved;
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+
+        static void StripComponents(GameObject root, bool keepColliders)
+        {
+            var remaining = new List<Component>();
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                foreach (var c in t.GetComponents<Component>())
+                {
+                    if (c == null) continue;
+                    bool keep = c is Transform || c is MeshFilter || c is Renderer || c is LODGroup;
+                    if (!keep && keepColliders && !(c is WheelCollider))
+                        keep = c is Collider || c is Collider2D;
+                    if (!keep) remaining.Add(c);
+                }
+            }
+
+            for (int pass = 0; pass < 8 && remaining.Count > 0; pass++)
+            {
+                bool removedAny = false;
+                for (int i = remaining.Count - 1; i >= 0; i--)
+                {
+                    var c = remaining[i];
+                    if (c == null) { remaining.RemoveAt(i); continue; }
+                    if (IsRequiredByOther(c, c.gameObject)) continue;
+                    if (c is Rigidbody rb && HasJointUsing(root, rb)) continue;
+                    Object.DestroyImmediate(c);
+                    remaining.RemoveAt(i);
+                    removedAny = true;
+                }
+                if (!removedAny) break;
+            }
+        }
+
+        static bool HasJointUsing(GameObject root, Rigidbody rb)
+        {
+            foreach (var j in root.GetComponentsInChildren<Joint>(true))
+                if (j != null && (j.connectedBody == rb || j.gameObject == rb.gameObject)) return true;
+            return false;
+        }
+
+        static bool IsRequiredByOther(Component component, GameObject owner)
+        {
+            var type = component.GetType();
+            foreach (var other in owner.GetComponents<Component>())
+            {
+                if (other == null || other == component) continue;
+                foreach (var req in other.GetType().GetCustomAttributes(typeof(RequireComponent), true).Cast<RequireComponent>())
+                {
+                    if ((req.m_Type0 != null && req.m_Type0.IsAssignableFrom(type)) ||
+                        (req.m_Type1 != null && req.m_Type1.IsAssignableFrom(type)) ||
+                        (req.m_Type2 != null && req.m_Type2.IsAssignableFrom(type)))
+                        return true;
+                }
+            }
+            return false;
         }
     }
 }
