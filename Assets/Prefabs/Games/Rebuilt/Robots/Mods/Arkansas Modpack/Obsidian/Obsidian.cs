@@ -93,6 +93,17 @@ public class Obsidian : RebuiltTurretRobot
     // hood past the end of the hood) is built from colliders under Turret Pivot/Hood Offset/Hood/Hood Arc in the
     // prefab. The CAD hood colliders and the side-plate clusters that reach into the ball path are switched off there.
 
+    [Header("Anti-Jam")]
+    [Tooltip("Beam break in the kicker: if a fuel stays at jamSensorLocal (robot-local, the middle of the kicker channel) " +
+             "for jamDetectSeconds while feeding, the kicker runs backwards for jamReverseSeconds (the spindexer holds in " +
+             "reverse), which drops the ball in the channel and rolls a ball wedged above the right-top kicker roller back " +
+             "into the shooter wheel. Then feeding resumes.")]
+    [SerializeField] private bool antiJam = true;
+    [SerializeField] private Vector3 jamSensorLocal = new Vector3(-0.142f, 0.272f, -0.077f);
+    [SerializeField] private float jamSensorRadius = 0.02f;
+    [SerializeField] private float jamDetectSeconds = 0.35f;
+    [SerializeField] private float jamReverseSeconds = 0.25f;
+
       [Header("Debug")]
     [Tooltip("While shooting, log feeder state and every fuel that has sat still inside the robot for over a second, " +
              "with what it is touching.")]
@@ -140,6 +151,11 @@ public class Obsidian : RebuiltTurretRobot
     private float _nextJamReport;
     private bool _feedLatched;
     private bool _feeding;
+    private float _jamSensorSince = -1f;
+    private float _unjamUntil;
+    private int _unjamCount;
+    private int _gamePieceMask;
+    private readonly Collider[] _jamSensorHits = new Collider[4];
     private bool _passing;
     private readonly Queue<float> _shotTimes = new Queue<float>();
     private readonly Collider[] _jamHits = new Collider[16];
@@ -442,12 +458,18 @@ public class Obsidian : RebuiltTurretRobot
         _feeding = false;
         if (ShootHeld)
         {
+            // the unjam pulse goes first: roller overrides are first come, first served each step
+            bool unjamming = antiJam && Time.time < _unjamUntil;
+            if (unjamming) Unjam();
             if (IntakeAction) IntakingAndShooting();
             else Shooting();
-            _feeding = Aligned();
+            _feeding = !unjamming && Aligned();
             if (_feeding) Feed();
+            WatchForJam();
+            return;
         }
-        else if (IntakeAction) Intaking();
+        _jamSensorSince = -1f;
+        if (IntakeAction) Intaking();
         else Idling();
     }
 
@@ -521,6 +543,36 @@ public class Obsidian : RebuiltTurretRobot
         {
             HoldFeeders();
         }
+    }
+
+    /// <summary>The kicker beam break: a fuel sitting in the middle of the kicker channel for jamDetectSeconds while
+    /// feeding starts an unjam pulse.</summary>
+    private void WatchForJam()
+    {
+        if (!antiJam || !_feeding) { _jamSensorSince = -1f; return; }
+        if (_gamePieceMask == 0) _gamePieceMask = LayerMask.GetMask("GamePiece1", "GamePiece2", "GamePieceAlt");
+        int n = Physics.OverlapSphereNonAlloc(transform.TransformPoint(jamSensorLocal), jamSensorRadius, _jamSensorHits,
+                                              _gamePieceMask == 0 ? ~0 : _gamePieceMask, QueryTriggerInteraction.Ignore);
+        bool blocked = false;
+        for (int i = 0; i < n && !blocked; i++)
+            blocked = _jamSensorHits[i].attachedRigidbody != null && !_jamSensorHits[i].transform.IsChildOf(transform);
+        if (!blocked) { _jamSensorSince = -1f; return; }
+        if (_jamSensorSince < 0f) _jamSensorSince = Time.time;
+        else if (Time.time - _jamSensorSince >= jamDetectSeconds)
+        {
+            _unjamUntil = Time.time + jamReverseSeconds;
+            _jamSensorSince = -1f;
+            _unjamCount++;
+            if (debugJams) Debug.Log($"[Obsidian] kicker jam, reversing ({_unjamCount} so far)");
+        }
+    }
+
+    /// <summary>Kicker backwards, spindexer in its reverse hold, the hopper infeed still pulling in.</summary>
+    private void Unjam()
+    {
+        if (kickerRollers != null) kickerRollers.FlipRpm();
+        if (hopperInfeedRoller != null) hopperInfeedRoller.OverrideRpm(hopperInfeedHoldRpm);
+        if (spindexerRollers != null) spindexerRollers.OverrideRpm(spindexerReverseRpm);
     }
 
     private void HoldFeeders()

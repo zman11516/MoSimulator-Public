@@ -40,6 +40,12 @@ public class BombSquad : RebuiltRobotBase
     // the rods up over the flywheel (flatter shot) and negative is steeper
     [SerializeField] private RebuiltInterpolation hoodInterpolation;
 
+    [Header("Pass Interpolation")]
+    // distance (m) to the closest pass target -> flywheel rpm / hood angle, used while passing. Leave both empty to
+    // pass with the hub tables times passRpmMultiplier (the old behaviour)
+    [SerializeField] private RebuiltInterpolation passFlywheelInterpolation;
+    [SerializeField] private RebuiltInterpolation passHoodInterpolation;
+
     [Header("Hood")]
     [SerializeField] private float hoodMinAngle = 0f;           // hood travel (flipped sense): 0 = CAD pose, the steepest shot
     [SerializeField] private float hoodMaxAngle = 25f;          // flattest shot
@@ -121,6 +127,13 @@ public class BombSquad : RebuiltRobotBase
         hoodJoint.SetPid(hoodPid);
         flywheelInterpolation.Initialize(this);
         hoodInterpolation.Initialize(this);
+        foreach (var pass in new[] { passFlywheelInterpolation, passHoodInterpolation })
+        {
+            if (pass == null) continue;
+            if (pass.interpolationMap == null) pass.interpolationMap = new DistanceValue[0];
+            if (pass.transformOverride == null) pass.transformOverride = flywheelInterpolation.transformOverride;
+            pass.Initialize(this);
+        }
 
         _aim = GetComponent<RebuiltAutoAimController>();
         _body = GetComponent<Rigidbody>();
@@ -220,6 +233,8 @@ public class BombSquad : RebuiltRobotBase
             // the maps read range to the virtual target, so the shot is lengthened / shortened for the motion too
             flywheelInterpolation.SetCustomTarget(_virtualTarget);
             hoodInterpolation.SetCustomTarget(_virtualTarget);
+            if (passFlywheelInterpolation != null) passFlywheelInterpolation.SetCustomTarget(_virtualTarget);
+            if (passHoodInterpolation != null) passHoodInterpolation.SetCustomTarget(_virtualTarget);
         }
 
         float theta = Mathf.Atan2(_virtualTarget.x - transform.position.x, _virtualTarget.z - transform.position.z) * Mathf.Rad2Deg;
@@ -234,6 +249,8 @@ public class BombSquad : RebuiltRobotBase
             _aim.SetPassMapClosest();
             flywheelInterpolation.SetPassMapClosest();
             hoodInterpolation.SetPassMapClosest();
+            if (passFlywheelInterpolation != null) passFlywheelInterpolation.SetPassMapClosest();
+            if (passHoodInterpolation != null) passHoodInterpolation.SetPassMapClosest();
         }
         else
         {
@@ -246,6 +263,8 @@ public class BombSquad : RebuiltRobotBase
     // The hood is driven with flipDirection(), which negates the target sent to the joint, but GetAngle() still reads
     // the raw joint angle. Negate it so the hood angle is compared in the same (flipped) sense as _hoodTarget.
     private float HoodAngle() => -(float)hoodJoint.GetAngle();
+
+    private static bool HasTable(RebuiltInterpolation i) => i != null && i.interpolationMap != null && i.interpolationMap.Length > 0;
 
     private bool Aligned()
     {
@@ -266,13 +285,17 @@ public class BombSquad : RebuiltRobotBase
             return;
         }
 
+        // passing uses its own tables once they are filled in; until then the hub tables times passRpmMultiplier
+        bool passTables = _passing && HasTable(passFlywheelInterpolation) && HasTable(passHoodInterpolation);
+        var fwTable = passTables ? passFlywheelInterpolation : flywheelInterpolation;
+        var hoodTable = passTables ? passHoodInterpolation : hoodInterpolation;
         float rpm = ManualShoot
             ? manualShooterRpm
-            : Mathf.Max(0f, (float)flywheelInterpolation.Interpolate() * flywheelScale + flywheelOffsetRpm);
-        if (_passing && !ManualShoot) rpm *= passRpmMultiplier;
+            : Mathf.Max(0f, (float)fwTable.Interpolate() * flywheelScale + flywheelOffsetRpm);
+        if (_passing && !passTables && !ManualShoot) rpm *= passRpmMultiplier;
         flywheel.SetRpm(flywheelSign * rpm);
 
-        float hood = ManualShoot ? manualHoodAngle : (float)hoodInterpolation.Interpolate() + hoodOffsetDegrees;
+        float hood = ManualShoot ? manualHoodAngle : (float)hoodTable.Interpolate() + hoodOffsetDegrees;
         _hoodTarget = NearTrench() ? hoodMinAngle : Mathf.Clamp(hood, hoodMinAngle, hoodMaxAngle);
 
         bool feed = Aligned();

@@ -24438,35 +24438,65 @@ MonoBehaviour:
     Isaturation: 0
   flywheelInterpolation:
     interpolationMap:
-    - distance: 2.956055
-      value: 2988.7236
-    - distance: 3.355488
-      value: 3569.3938
-    - distance: 3.5647326
-      value: 3761.4734
-    - distance: 4.219167
-      value: 4276.1562
-    - distance: 4.444029
-      value: 4489.7407
-    - distance: 4.6714463
-      value: 4590.4214
+    - distance: 2.5917747
+      value: 3414.242
+    - distance: 2.9560673
+      value: 3257.145
+    - distance: 3.355499
+      value: 3527.1663
+    - distance: 3.5647428
+      value: 3765.3547
+    - distance: 3.7789433
+      value: 4015.1226
+    - distance: 4.2191763
+      value: 4437.0547
     Distance: 0
     Output: 0
     transformOverride: {fileID: 0}
   hoodInterpolation:
     interpolationMap:
-    - distance: 2.956055
-      value: 9.00002
-    - distance: 3.355488
-      value: 10.000071
-    - distance: 3.5647326
-      value: 11.999936
-    - distance: 4.219167
-      value: 14.999953
-    - distance: 4.444029
-      value: 13.000051
-    - distance: 4.6714463
-      value: 14.999954
+    - distance: 2.5917747
+      value: 5.000042
+    - distance: 2.9560673
+      value: 9.000052
+    - distance: 3.355499
+      value: 10.000178
+    - distance: 3.5647428
+      value: 11.999985
+    - distance: 3.7789433
+      value: 12.98191
+    - distance: 4.2191763
+      value: 14.999868
+    Distance: 0
+    Output: 0
+    transformOverride: {fileID: 0}
+  passFlywheelInterpolation:
+    interpolationMap:
+    - distance: 3.7789469
+      value: 3103.9158
+    - distance: 4.2191796
+      value: 3301.5803
+    - distance: 4.671458
+      value: 3530.6094
+    - distance: 5.132597
+      value: 3722.8992
+    - distance: 5.6004095
+      value: 4001.3123
+    Distance: 0
+    Output: 0
+    transformOverride: {fileID: 0}
+  passHoodInterpolation:
+    interpolationMap:
+    - distance: 3.7789469
+      value: 12
+    - distance: 4.2191796
+      value: 14
+    - distance: 4.671458
+      value: 16
+    - distance: 5.132597
+      value: 17
+    - distance: 5.6004095
+      value: 18
     Distance: 0
     Output: 0
     transformOverride: {fileID: 0}
@@ -24489,7 +24519,7 @@ MonoBehaviour:
   intakeHoldRpm: -600
   rollerBedRpm: -4000
   rollerBedReverseRpm: 0
-  kickerRpm: -3500
+  kickerRpm: -1500
   kickerIdleRpm: 1000
   flywheelSign: -1
   manualShooterRpm: 1000
