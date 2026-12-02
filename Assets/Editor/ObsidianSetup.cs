@@ -11,6 +11,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using MoSimLib;
 using RobotFramework.Components;
 using RobotFramework.Controllers.Drivetrain;
 using UnityEditor;
@@ -1202,6 +1203,248 @@ namespace MoSim.EditorTools
             if (saved) stage.ClearDirtiness();
             log.AppendLine(saved ? "SAVED " + PrefabPath : "ERROR save failed");
             return log.ToString();
+        }
+
+        // Hopper nets, like Breakaway's (the tuned Net on Breakaway.prefab) but with BombSquad's net material.
+        // "Net" spans the open top of the sliding hopper box. Its back edge is pinned to the chassis along the top front
+        // edge of the fixed walls (Fuel wall / curved Part 1); its front edge rides on the intake slide along the top of
+        // the front hopper wall (Part 4), so it stretches out with the hopper as the intake deploys and draws back in as
+        // it stows. The prefab holds the intake deployed, so that is the pose it builds (and takes its rest shape) in.
+        // Its corners come from the wall renderers, so they follow the walls if those are moved or rescaled again.
+        // "Pocket Net" covers the spindexer pocket behind it, between the fuel wall that wraps the turret and the curved
+        // wall. It is a separate net, fixed to the chassis all round: one net over both would have to wrap the inside
+        // corner where the fuel wall meets the main net, and a taut grid folds over a corner like that. Its front edge
+        // nodes sit on the main net's back edge nodes, so the two meet without a gap.
+        const string NetMaterialPath = "Assets/Prefabs/Games/Rebuilt/Robots/CitrusCircuits/Net 2.mat"; // BombSquad's net
+
+        // Top edges of the walls round the spindexer pocket (prefab x, z), measured from the CAD meshes. The fuel wall's
+        // hopper side, from beside the main net's back edge round to the curved wall; then the inside of the curved wall
+        // (Part 1), from its straight right side round the back to the fuel wall.
+        static readonly Vector2[] PocketFuelWallEdge =
+        {
+            new Vector2(-0.040f, 0.123f), new Vector2(-0.011f, 0.112f), new Vector2(0.012f, 0.097f),
+            new Vector2(0.036f, 0.071f), new Vector2(0.054f, 0.037f), new Vector2(0.060f, 0.017f),
+            new Vector2(0.065f, -0.022f), new Vector2(0.066f, -0.050f), new Vector2(0.062f, -0.099f),
+            new Vector2(0.055f, -0.122f), new Vector2(0.048f, -0.159f),
+        };
+        static readonly Vector2[] PocketCurvedWallEdge =
+        {
+            new Vector2(0.319f, 0.031f), new Vector2(0.317f, -0.021f), new Vector2(0.310f, -0.055f),
+            new Vector2(0.295f, -0.087f), new Vector2(0.274f, -0.115f), new Vector2(0.246f, -0.137f),
+            new Vector2(0.214f, -0.151f), new Vector2(0.168f, -0.159f), new Vector2(0.048f, -0.159f),
+        };
+        const int PocketCurvedWallSplit = 4; // PocketCurvedWallEdge index where the net's right side ends and its back begins
+
+        // Material variant of BombSquad's net (everything inherited) with only the texture tiling overridden.
+        static Material PocketNetMaterial(Material parent, Vector2 scale, Vector2 offset, StringBuilder log)
+        {
+            const string path = Dir + "Obsidian Pocket Net.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(parent) { name = "Obsidian Pocket Net" };
+                AssetDatabase.CreateAsset(mat, path);
+                log.AppendLine("created " + path);
+            }
+            if (mat.parent != parent) mat.parent = parent;
+            mat.SetTextureScale("_BaseMap", scale);
+            mat.SetTextureOffset("_BaseMap", offset);
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssetIfDirty(mat);
+            log.AppendLine($"{mat.name}: variant of {parent.name}, _BaseMap tiling {scale.x:F2}x{scale.y:F2} offset {offset.x:F2},{offset.y:F2}");
+            return mat;
+        }
+
+        // n points spaced evenly by arc length along a polyline, first and last included.
+        static Vector2[] Resample(IList<Vector2> pts, int n)
+        {
+            var cum = new float[pts.Count];
+            for (int i = 1; i < pts.Count; i++) cum[i] = cum[i - 1] + Vector2.Distance(pts[i - 1], pts[i]);
+            var outPts = new Vector2[n];
+            int seg = 1;
+            for (int k = 0; k < n; k++)
+            {
+                float d = cum[cum.Length - 1] * k / (n - 1);
+                while (seg < pts.Count - 1 && cum[seg] < d) seg++;
+                float len = cum[seg] - cum[seg - 1];
+                outPts[k] = Vector2.Lerp(pts[seg - 1], pts[seg], len > 1e-6f ? (d - cum[seg - 1]) / len : 0f);
+            }
+            return outPts;
+        }
+
+        [MenuItem("Tools/Modding/Obsidian: Add Hopper Net")]
+        static void AddHopperNetMenu() => Debug.Log("[ObsidianSetup]\n" + AddHopperNet());
+
+        public static string AddHopperNet() => AddHopperNet(false);
+
+        // headless: Unity.exe -batchmode -projectPath <project> -executeMethod MoSim.EditorTools.ObsidianSetup.AddHopperNetBatch -logFile <log>
+        public static void AddHopperNetBatch()
+        {
+            string res;
+            try { res = AddHopperNet(true); }
+            catch (System.Exception e) { res = "ERROR " + e; }
+            Debug.Log("OBSIDIAN HOPPER NET" + System.Environment.NewLine + res);
+            EditorApplication.Exit(res.Contains("ERROR") ? 1 : 0);
+        }
+
+        internal static string AddHopperNet(bool batch)
+        {
+            var stage = batch ? null : PrefabStageUtility.OpenPrefab(PrefabPath);
+            if (!batch && stage == null) return "ERROR could not open " + PrefabPath;
+            GameObject root = batch ? PrefabUtility.LoadPrefabContents(PrefabPath) : stage.prefabContentsRoot;
+            try
+            {
+                var log = new StringBuilder();
+                var netMat = AssetDatabase.LoadAssetAtPath<Material>(NetMaterialPath);
+                if (netMat == null) return "ERROR " + NetMaterialPath + " not found";
+
+                Transform arm = root.transform.Find("Intake/Intake Arm Offset/Intake Arm");
+                Transform drive = root.transform.Find("Drive");
+                if (arm == null || drive == null) return "ERROR Intake/Intake Arm Offset/Intake Arm or Drive not found";
+
+                Bounds? PartBounds(Transform under, string name)
+                {
+                    var r = under.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(m => m.name == name);
+                    return r != null ? r.bounds : (Bounds?)null;
+                }
+                Bounds? frontWall = PartBounds(arm, "Part 4"), leftWall = PartBounds(arm, "Part 3"),
+                        rightWall = PartBounds(arm, "Part 2.001"), fuelWall = PartBounds(drive, "Fuel wall"),
+                        curvedWall = PartBounds(drive, "Part 1");
+                if (frontWall == null || leftWall == null || rightWall == null || fuelWall == null || curvedWall == null)
+                    return "ERROR hopper walls not found (Intake Arm: Part 4 / Part 3 / Part 2.001, Drive: Fuel wall / Part 1)";
+
+                // Remove previous nets and their pins if re-running.
+                var old = root.GetComponentsInChildren<Transform>(true)
+                    .Where(t => ((t.name == "Net" || t.name == "Pocket Net") && t.GetComponent<NetSolver>() != null) ||
+                                t.name.StartsWith("NetCorner") || t.name.StartsWith("NetAnchor_") ||
+                                t.name.StartsWith("PocketNetAnchor_"))
+                    .Select(t => t.gameObject).ToList();
+                foreach (var go in old) if (go != null) Object.DestroyImmediate(go);
+                if (old.Count > 0) log.AppendLine($"removed {old.Count} previous net object(s)");
+
+                float xL = leftWall.Value.center.x, xR = rightWall.Value.center.x;      // side wall centre lines
+                float yB = fuelWall.Value.max.y;                                         // top of the fixed walls
+                float zB = (fuelWall.Value.max.z + curvedWall.Value.max.z) * 0.5f;       // their front edge
+                float yF = frontWall.Value.max.y + 0.002f, zF = frontWall.Value.center.z; // top of the front wall
+
+                Transform MakeAnchor(string name, Transform parent, Vector3 worldPos)
+                {
+                    var go = new GameObject(name);
+                    go.transform.SetParent(parent, false);
+                    go.transform.SetPositionAndRotation(worldPos, Quaternion.identity);
+                    return go.transform;
+                }
+
+                // Grid: gridX 0 = back edge (chassis) .. 7 = front edge (intake slide), gridY 0 = left (-X) .. 7 = right.
+                // Pinned at gridY 0, 2, 5, 7 on both edges, the same layout as Breakaway's net; with
+                // anchorBorderFraction = 1 the rest of the border follows the corners.
+                const int res = 8;
+                int[] pinYs = { 0, 2, 5, 7 };
+                var anchors = new List<NetSolver.NodeAnchor>();
+                var back = new Transform[res];
+                var front = new Transform[res];
+                foreach (int gy in pinYs)
+                {
+                    float x = Mathf.Lerp(xL, xR, gy / (res - 1f));
+                    bool corner = gy == 0 || gy == res - 1;
+                    back[gy] = MakeAnchor(corner ? $"NetCorner0{(gy == 0 ? 0 : 1)}" : $"NetAnchor_0_{gy}",
+                        root.transform, new Vector3(x, yB, zB));
+                    front[gy] = MakeAnchor(corner ? $"NetCorner1{(gy == 0 ? 0 : 1)}" : $"NetAnchor_{res - 1}_{gy}",
+                        arm, new Vector3(x, yF, zF));
+                    anchors.Add(new NetSolver.NodeAnchor { targetTransform = back[gy], gridX = 0, gridY = gy });
+                }
+                foreach (int gy in pinYs)
+                    anchors.Add(new NetSolver.NodeAnchor { targetTransform = front[gy], gridX = res - 1, gridY = gy });
+
+                int fuelLayer = LayerMask.NameToLayer("GamePiece1");
+                NetSolver MakeNet(string name, Material mat, int resX, int resY, List<NetSolver.NodeAnchor> pins,
+                                  Transform c00, Transform c10, Transform c01, Transform c11)
+                {
+                    var netGo = new GameObject(name);
+                    netGo.transform.SetParent(root.transform, false);
+                    netGo.AddComponent<MeshFilter>();
+                    netGo.AddComponent<MeshRenderer>().sharedMaterial = mat;
+
+                    // Solver values from Breakaway's tuned net.
+                    var solver = netGo.AddComponent<NetSolver>();
+                    solver.corner00 = c00;
+                    solver.corner10 = c10;
+                    solver.corner01 = c01;
+                    solver.corner11 = c11;
+                    solver.customAnchors = pins;
+                    solver.resolutionX = resX;
+                    solver.resolutionY = resY;
+                    solver.useAuthoredRestShape = true;
+                    solver.netWidth = Vector3.Distance(c00.position, c01.position);
+                    solver.netHeight = Vector3.Distance(c00.position, c10.position);
+                    solver.restLengthScale = 0.5f;
+                    solver.subSteps = 3;
+                    solver.stretchCompliance = 0.02f;
+                    solver.shearCompliance = 0.001f;
+                    solver.bendCompliance = 0.005f;
+                    solver.damping = 0.3f;
+                    solver.visualSmoothingIntensity = 1f;
+                    solver.gravity = new Vector3(0f, -9.81f, 0f);
+                    solver.particleMass = 0.01f;
+                    solver.collisionRadius = 0.05f;
+                    solver.collisionLayers = fuelLayer >= 0 ? (1 << fuelLayer) : 4096;
+                    solver.collisionSubstepInterval = 2;
+                    solver.anchorBorderFraction = 1f;
+                    netGo.AddComponent<NetParentFollower>();
+                    return solver;
+                }
+
+                MakeNet("Net", netMat, res, res, anchors, back[0], front[0], back[res - 1], front[res - 1]);
+                log.AppendLine($"Net ({netMat.name}): back edge on chassis at y={yB:F3} z={zB:F3}, front edge on Intake Arm " +
+                               $"at y={yF:F3} z={zF:F3} (deployed), x {xL:F3}..{xR:F3}, {anchors.Count} anchors");
+
+                // Pocket net. Grid: gridX 0 = front edge on the main net's back edge .. 4 = back (curved wall); gridY 0 =
+                // fuel wall side .. 4 = right side. Its front edge spans the main net's back-edge nodes 3..7, so the nodes
+                // coincide. Every border node is pinned to its own anchor: the border is curved, and NetSolver only
+                // carries unanchored border nodes along with the four corners correctly when the edges are straight.
+                const int pocketRes = 5, firstSharedNode = 3;
+                float xP = Mathf.Lerp(xL, xR, firstSharedNode / (res - 1f));
+                Vector2 frontLeft = new Vector2(xP, zB), frontRight = new Vector2(xR, zB);
+                var leftSide = Resample(new[] { frontLeft }.Concat(PocketFuelWallEdge).ToList(), pocketRes);
+                var rightSide = Resample(new[] { frontRight }.Concat(PocketCurvedWallEdge.Take(PocketCurvedWallSplit + 1)).ToList(), pocketRes);
+                var backSide = Resample(PocketCurvedWallEdge.Skip(PocketCurvedWallSplit).Reverse().ToList(), pocketRes);
+                var pocketPins = new List<NetSolver.NodeAnchor>();
+                var pocketNodes = new Dictionary<(int, int), Transform>();
+                void Pin(int gx, int gy, Vector2 p)
+                {
+                    if (pocketNodes.ContainsKey((gx, gy))) return;
+                    var t = MakeAnchor($"PocketNetAnchor_{gx}_{gy}", root.transform, new Vector3(p.x, yB, p.y));
+                    pocketNodes[(gx, gy)] = t;
+                    pocketPins.Add(new NetSolver.NodeAnchor { targetTransform = t, gridX = gx, gridY = gy });
+                }
+                int last = pocketRes - 1;
+                for (int k = 0; k < pocketRes; k++)
+                {
+                    Pin(0, k, Vector2.Lerp(frontLeft, frontRight, k / (float)last)); // front, on the main net's back edge
+                    Pin(k, 0, leftSide[k]);                                         // fuel wall side
+                    Pin(k, last, rightSide[k]);                                     // right side
+                    Pin(last, k, backSide[k]);                                      // back, along the curved wall
+                }
+                // NetSolver stretches the texture over each whole net, so the smaller pocket net needs its own tiling for
+                // its holes to match the main net's (in the deployed pose) and line up with them along the seam.
+                Vector2 tex = netMat.GetTextureScale("_BaseMap"), texOffset = netMat.GetTextureOffset("_BaseMap");
+                float tileU = (zF - zB) / tex.x, tileV = (xR - xL) / tex.y;  // main net tile size, back->front and across
+                float PathLength(IList<Vector2> p) { float s = 0f; for (int i = 1; i < p.Count; i++) s += Vector2.Distance(p[i - 1], p[i]); return s; }
+                float pocketDepth = (PathLength(leftSide) + PathLength(rightSide)) * 0.5f;
+                var pocketMat = PocketNetMaterial(netMat,
+                    new Vector2(pocketDepth / tileU, (xR - xP) / tileV),
+                    new Vector2(texOffset.x, Mathf.Repeat(texOffset.y + (xP - xL) / tileV, 1f)), log);
+                MakeNet("Pocket Net", pocketMat, pocketRes, pocketRes, pocketPins,
+                        pocketNodes[(0, 0)], pocketNodes[(last, 0)], pocketNodes[(0, last)], pocketNodes[(last, last)]);
+                log.AppendLine($"Pocket Net ({pocketMat.name}): fixed to the chassis at y={yB:F3}, front edge x {xP:F3}..{xR:F3} " +
+                               $"z={zB:F3}, back to z={backSide.Min(p => p.y):F3}, {pocketPins.Count} anchors");
+
+                PrefabUtility.SaveAsPrefabAsset(root, PrefabPath, out bool saved);
+                if (saved && !batch) stage.ClearDirtiness();
+                log.AppendLine(saved ? "SAVED " + PrefabPath : "ERROR save failed");
+                return log.ToString().TrimEnd();
+            }
+            finally { if (batch) PrefabUtility.UnloadPrefabContents(root); }
         }
 
         [MenuItem("Tools/Modding/Obsidian: Rebuild MainMenu & SpawnSelect Prefabs")]
