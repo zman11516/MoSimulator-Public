@@ -141,7 +141,7 @@ namespace MoSim.EditorTools
             else
             switch (cmd)
             {
-                case "map": case "verify": case "probe": case "study": case "handoff": case "bakearc": case "passmap": case "passverify": case "hoodtest": case "speedtest":
+                case "map": case "verify": case "probe": case "study": case "handoff": case "bakearc": case "passmap": case "passverify": case "hoodtest": case "speedtest": case "hopperfill": case "hoppermap": case "hopperverify":
                     result = RunAutoMap(cmd); break;
                 case "apply": result = ApplyFit(); break;
                 case "applypass": result = ApplyPassFit(); break;
@@ -149,6 +149,8 @@ namespace MoSim.EditorTools
                 case "geomdump": result = DumpHoodGeometry(); break;
                 case "feeddump": result = DumpFeedGeometry(); break;
                 case "robotdump": result = DumpRobotShooter(); break;
+                case "shooterdump": result = DumpShooterColliders(); break;
+                case "boxtrim": { var jb = LoadOrWriteJob(); result = TrimBoxInnerX(jb.trimBoxPath, jb.trimBoxInnerX); break; }
                 case "shooterset": result = SetShooterWheel(LoadOrWriteJob().shooterWheelSet); break;
                 case "rampclip": result = RampClipCheck(); break;
                 case "feedsetup": result = SetupFeed(); break;
@@ -1072,6 +1074,133 @@ namespace MoSim.EditorTools
             }
         }
 
+        /// <summary>
+        /// Active robot: every collider within 0.35 m (y/z) of the first shooter wheel's axle, robot-local AABB, with
+        /// its x extent called out so left/right asymmetry across the shooter shows. Writes Logs/{robot}ShooterColliders.txt.
+        /// </summary>
+        public static string DumpShooterColliders()
+        {
+            if (EditorApplication.isPlaying) return "ERROR: exit Play Mode first";
+            var root = PrefabUtility.LoadPrefabContents(RobotPrefabPath);
+            try
+            {
+                var ob = root.GetComponentsInChildren<MonoBehaviour>(true).FirstOrDefault(m => m != null && m.GetType().Name == ActiveRobot);
+                if (ob == null) return $"ERROR: no {ActiveRobot} component";
+                var robot = ob.transform;
+                const BindingFlags np = BindingFlags.Instance | BindingFlags.NonPublic;
+                var group = (ob.GetType().GetField("shooterWheels", np) ?? ob.GetType().GetField("flywheel", np))?.GetValue(ob) as RollerGroup;
+                var inst = group != null ? typeof(RollerGroup).GetField("rollers", np)?.GetValue(group) as RollerGroup.RollerInstance[] : null;
+                var wheel = inst?.Select(i => i?.GetInteractionRoller()).FirstOrDefault(r => r != null);
+                if (wheel == null) return "ERROR: no shooter wheel";
+                Vector3 axle = robot.InverseTransformPoint(wheel.transform.position);
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                string V(Vector3 p) => string.Format(inv, "({0:F3},{1:F3},{2:F3})", p.x, p.y, p.z);
+                var rows = new List<(float x0, string line)>();
+                foreach (var c in robot.GetComponentsInChildren<Collider>(true))
+                {
+                    var pts = new List<Vector3>();
+                    if (c is BoxCollider b)
+                        for (int k = 0; k < 8; k++)
+                        {
+                            var o = new Vector3((k & 1) == 0 ? -0.5f : 0.5f, (k & 2) == 0 ? -0.5f : 0.5f, (k & 4) == 0 ? -0.5f : 0.5f);
+                            pts.Add(robot.InverseTransformPoint(c.transform.TransformPoint(b.center + Vector3.Scale(o, b.size))));
+                        }
+                    else if (c is CapsuleCollider cap)
+                    {
+                        Vector3 ax = cap.direction == 0 ? Vector3.right : cap.direction == 1 ? Vector3.up : Vector3.forward;
+                        float half = Mathf.Max(0f, cap.height * 0.5f - cap.radius);
+                        float r = cap.radius * Mathf.Max(Mathf.Abs(c.transform.lossyScale.x), Mathf.Abs(c.transform.lossyScale.y), Mathf.Abs(c.transform.lossyScale.z));
+                        foreach (float sg in new[] { -1f, 1f })
+                        {
+                            var e = robot.InverseTransformPoint(c.transform.TransformPoint(cap.center + ax * (sg * half)));
+                            pts.Add(e - Vector3.one * r); pts.Add(e + Vector3.one * r);
+                        }
+                    }
+                    else if (c is SphereCollider sph)
+                    {
+                        var e = robot.InverseTransformPoint(c.transform.TransformPoint(sph.center));
+                        float r = sph.radius * Mathf.Abs(c.transform.lossyScale.x);
+                        pts.Add(e - Vector3.one * r); pts.Add(e + Vector3.one * r);
+                    }
+                    else if (c is MeshCollider mc && mc.sharedMesh != null)
+                    {
+                        var bb = mc.sharedMesh.bounds;
+                        for (int k = 0; k < 8; k++)
+                        {
+                            var o = new Vector3((k & 1) == 0 ? -0.5f : 0.5f, (k & 2) == 0 ? -0.5f : 0.5f, (k & 4) == 0 ? -0.5f : 0.5f);
+                            pts.Add(robot.InverseTransformPoint(c.transform.TransformPoint(bb.center + Vector3.Scale(o, bb.size))));
+                        }
+                    }
+                    if (pts.Count == 0) continue;
+                    Vector3 mn = pts.Aggregate(Vector3.Min), mx = pts.Aggregate(Vector3.Max);
+                    if (mx.y < axle.y - 0.35f || mn.y > axle.y + 0.35f || mx.z < axle.z - 0.35f || mn.z > axle.z + 0.35f) continue;
+                    bool act = c.enabled && c.gameObject.activeInHierarchy;
+                    rows.Add((mn.x, string.Format(inv, "{0}{1} {2} | x {3:F3}..{4:F3} y {5:F3}..{6:F3} z {7:F3}..{8:F3} | layer {9} mat {10}{11}",
+                        act ? "" : "[off] ", c.GetType().Name.Replace("Collider", ""), RelPath(robot, c.transform), mn.x, mx.x, mn.y, mx.y, mn.z, mx.z,
+                        LayerMask.LayerToName(c.gameObject.layer), c.sharedMaterial != null ? c.sharedMaterial.name : "-", c.isTrigger ? " trigger" : "")));
+                }
+                var sb = new StringBuilder($"shooter wheel {RelPath(robot, wheel.transform)} axle robot-local {V(axle)}, r {wheel.EditorRadius:F3}, length {wheel.EditorLength:F3} (x {axle.x - wheel.EditorLength / 2f:F3}..{axle.x + wheel.EditorLength / 2f:F3})" + "\n");
+                foreach (var r in rows.OrderBy(r => r.line)) sb.Append(r.line).Append("\n");
+                foreach (var ir in robot.GetComponentsInChildren<InteractionRoller>(true))
+                {
+                    var p = robot.InverseTransformPoint(ir.transform.position);
+                    if (Mathf.Abs(p.y - axle.y) > 0.35f || Mathf.Abs(p.z - axle.z) > 0.35f) continue;
+                    sb.Append(string.Format(inv, "roller {0}: centre {1}, x {2:F3}..{3:F3}, r {4:F3}", RelPath(robot, ir.transform), V(p),
+                        p.x - ir.EditorLength / 2f, p.x + ir.EditorLength / 2f, ir.EditorRadius)).Append("\n");
+                }
+                string path = $"Logs/{ActiveRobot}ShooterColliders.txt";
+                File.WriteAllText(path, sb.ToString());
+                return $"Wrote {path} ({rows.Count} colliders)";
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>
+        /// Active robot: moves the inner x face (the one nearer the robot's centre line) of the box collider at
+        /// <paramref name="path"/> to robot-local x = <paramref name="innerX"/>, keeping the outer face, and saves.
+        /// </summary>
+        public static string TrimBoxInnerX(string path, float innerX)
+        {
+            if (EditorApplication.isPlaying) return "ERROR: exit Play Mode first";
+            if (string.IsNullOrWhiteSpace(path)) return "ERROR: job trimBoxPath is empty";
+            var root = PrefabUtility.LoadPrefabContents(RobotPrefabPath);
+            try
+            {
+                var ob = root.GetComponentsInChildren<MonoBehaviour>(true).FirstOrDefault(m => m != null && m.GetType().Name == ActiveRobot);
+                if (ob == null) return $"ERROR: no {ActiveRobot} component";
+                var robot = ob.transform;
+                var boxes = robot.GetComponentsInChildren<BoxCollider>(true).Where(b => RelPath(robot, b.transform) == path).ToList();
+                if (boxes.Count != 1) return $"ERROR: {boxes.Count} box colliders at {path}";
+                var box = boxes[0];
+                Vector3[] axes = { Vector3.right, Vector3.up, Vector3.forward };
+                int ai = Enumerable.Range(0, 3).OrderByDescending(i => Mathf.Abs(robot.InverseTransformDirection(box.transform.TransformDirection(axes[i])).x)).First();
+                Vector3 rv = robot.InverseTransformVector(box.transform.TransformVector(axes[ai]));   // one local unit along that axis, robot frame
+                if (Mathf.Abs(rv.x) < 0.9f * rv.magnitude) return "ERROR: the box isn't aligned with the robot's x axis";
+                float Corner(float sign) => robot.InverseTransformPoint(box.transform.TransformPoint(box.center + axes[ai] * (sign * box.size[ai] * 0.5f))).x;
+                float xa = Corner(-1f), xb = Corner(1f);
+                float lo = Mathf.Min(xa, xb), hi = Mathf.Max(xa, xb);
+                bool rightSide = Mathf.Abs(hi) > Mathf.Abs(lo);
+                float inner = rightSide ? lo : hi, outer = rightSide ? hi : lo;
+                if ((rightSide && innerX >= outer) || (!rightSide && innerX <= outer)) return $"ERROR: {innerX:F3} is past the outer face {outer:F3}";
+                float newWidth = Mathf.Abs(outer - innerX);
+                float unitX = Mathf.Abs(rv.x);
+                float centreShift = ((innerX + outer) * 0.5f - (inner + outer) * 0.5f) / rv.x;   // in local units along the axis
+                var size = box.size; size[ai] = newWidth / unitX; box.size = size;
+                var centre = box.center; centre[ai] += centreShift; box.center = centre;
+                float na = Corner(-1f), nb = Corner(1f);
+                PrefabUtility.SaveAsPrefabAsset(root, RobotPrefabPath);
+                return string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "SAVED {0}: {1} x {2:F3}..{3:F3} -> {4:F3}..{5:F3}", RobotPrefabPath, path, lo, hi, Mathf.Min(na, nb), Mathf.Max(na, nb));
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
         private const string RampStopName = "Ramp Bumper Stop";
 
         /// <summary>
@@ -1538,6 +1667,22 @@ namespace MoSim.EditorTools
             public float speedTestHood = 0f;
             public float speedTestDistance = 2.5f;
             public string[] speedTestVariants = { "base" };
+            public int speedTestBalls = 2;
+            // "boxtrim": move the inner (toward the robot's centre line) x face of this box collider to trimBoxInnerX
+            // (robot-local m), keeping its outer face
+            public string trimBoxPath = "";
+            // full-hopper volleys ("hopperfill" / "hoppermap" / "hopperverify"): balls are placed on this robot-local
+            // grid (every x for every z, layer by layer up the y list), the hopper settles, then the robot's own feed
+            // shoots it empty
+            public float[] hopperFillX = new float[0];
+            public float[] hopperFillZ = new float[0];
+            public float[] hopperFillY = new float[0];
+            public bool hopperDeployIntake = true;
+            public float hopperShootSeconds = 25f;
+            public int hopperMapIterations = 4;
+            public float hopperAcceptFraction = 0.7f;
+            public float hopperFillDistance = 2.0f;
+            public float trimBoxInnerX = 0f;
             // "shooterset": InteractionRoller fields saved onto the active robot's first shooter wheel ("motor=Unstable;...")
             public string shooterWheelSet = "";
             // runtime-only hoodPid override for every run ("kP=6;Max=8"), to try a stiffer hood before saving it
@@ -1605,6 +1750,8 @@ namespace MoSim.EditorTools
         private class ShotStats
         {
             public int fired, launched, crossed, scored;
+            public int loaded, leftInside;          // full-hopper volleys: balls that settled in the hopper / still inside at the end
+            public float bps = float.NaN;           // full-hopper volleys: shots per second from first to last launch
             public float medianDr = float.NaN, avgDr = float.NaN, avgDLat = float.NaN, avgTof = float.NaN;
             public float avgSpeed = float.NaN, avgPitch = float.NaN, avgLaunchY = float.NaN, avgYawDeg = float.NaN;
             public float speedStd = float.NaN, pitchStd = float.NaN, drStd = float.NaN;
@@ -1833,6 +1980,13 @@ namespace MoSim.EditorTools
                 if (_mode == "bps")
                 {
                     yield return BpsTest();
+                    SetKeys(false, false);
+                    Finish();
+                    yield break;
+                }
+                if (_mode == "hopperfill" || _mode == "hoppermap" || _mode == "hopperverify")
+                {
+                    yield return HopperMap(_mode);
                     SetKeys(false, false);
                     Finish();
                     yield break;
@@ -3133,6 +3287,240 @@ namespace MoSim.EditorTools
             }
 
             // ---------------- sprung intake ramp test ----------------
+            // ---------------- full-hopper shooting ----------------
+            private void CaptureRelPoses()
+            {
+                _rbs = _robot.GetComponentsInChildren<Rigidbody>(true);
+                _relPos = new Vector3[_rbs.Length];
+                _relRot = new Quaternion[_rbs.Length];
+                for (int i = 0; i < _rbs.Length; i++)
+                {
+                    _relPos[i] = _robot.transform.InverseTransformPoint(_rbs[i].transform.position);
+                    _relRot[i] = Quaternion.Inverse(_robot.transform.rotation) * _rbs[i].transform.rotation;
+                }
+            }
+
+            /// <summary>Deploys the intake (as a full hopper is shot in a match), re-records the moving parts' poses so
+            /// teleports keep it out, and grows the in-field footprint to the robot's solid colliders with it out.</summary>
+            private IEnumerator DeployIntakeForHopper()
+            {
+                if (_job.hopperDeployIntake)
+                {
+                    SetKeys(false, true);
+                    yield return Hold(1.2f);
+                    SetKeys(false, false);
+                    yield return Hold(0.8f);
+                }
+                CaptureRelPoses();
+                Transform R = _robot.transform;
+                float x0 = float.MaxValue, x1 = float.MinValue, z0 = float.MaxValue, z1 = float.MinValue;
+                foreach (var c in _robot.GetComponentsInChildren<Collider>())
+                {
+                    if (!c.enabled || c.isTrigger) continue;
+                    string ln = LayerMask.LayerToName(c.gameObject.layer);
+                    if (ln.StartsWith("GamePiece") || ln == "Fuel") continue;
+                    var b = c.bounds;
+                    for (int k = 0; k < 8; k++)
+                    {
+                        var w = new Vector3((k & 1) == 0 ? b.min.x : b.max.x, b.center.y, (k & 4) == 0 ? b.min.z : b.max.z);
+                        var l = R.InverseTransformPoint(w);
+                        x0 = Mathf.Min(x0, l.x); x1 = Mathf.Max(x1, l.x); z0 = Mathf.Min(z0, l.z); z1 = Mathf.Max(z1, l.z);
+                    }
+                }
+                if (x1 > x0)
+                {
+                    _footCenter = new Vector3((x0 + x1) * 0.5f, 0f, (z0 + z1) * 0.5f);
+                    _footExt = new Vector3((x1 - x0) * 0.5f, 0f, (z1 - z0) * 0.5f);
+                }
+                int preloads = _robot.GetComponentsInChildren<Collider>().Count(c => c.enabled && LayerMask.LayerToName(c.gameObject.layer).StartsWith("GamePiece"));
+                _log.AppendLine($"Hopper runs: intake {(_job.hopperDeployIntake ? "deployed" : "stowed")}, robot footprint now x {x0:F2}..{x1:F2} z {z0:F2}..{z1:F2} (robot-local), " +
+                                $"{preloads} game-piece collider(s) still on the robot, fill grid {_job.hopperFillX.Length}x{_job.hopperFillZ.Length}x{_job.hopperFillY.Length}");
+            }
+
+            /// <summary>Prefab table value at the robot's interpolation distance (robot root to the hub node), clamped at the ends.</summary>
+            private static float TableAt(DistanceValue[] map, float d)
+            {
+                if (map == null || map.Length == 0) return float.NaN;
+                var m = map.OrderBy(x => x.distance).ToArray();
+                if (d <= m[0].distance) return m[0].value;
+                if (d >= m[^1].distance) return m[^1].value;
+                for (int i = 1; i < m.Length; i++)
+                    if (d <= m[i].distance) return Mathf.Lerp(m[i - 1].value, m[i].value, (d - m[i - 1].distance) / (m[i].distance - m[i - 1].distance));
+                return m[^1].value;
+            }
+
+            /// <summary>
+            /// One full-hopper volley: robot on the spot (intake as left by DeployIntakeForHopper), hopper filled on the
+            /// hopperFill grid and settled, then Shoot is held while the robot's own roller bed / kickers feed until the
+            /// hopper is empty or nothing has launched for 4 s. Stats count every ball that settled in the hopper.
+            /// </summary>
+            private IEnumerator HopperVolley(Vector3 spot, float rpm, float hood, bool usePrefabMap, Action<ShotStats> done)
+            {
+                KeepMatchEnabled();
+                CleanupBalls();
+                SetKeys(false, false);
+                if (usePrefabMap) RestoreMaps();
+                else SetOverride(rpm, hood);
+                var pos = new Vector3(spot.x, _spawnY, spot.z);
+                float yaw = SpotYaw(spot);
+                Teleport(pos, yaw);
+                yield return new WaitForFixedUpdate();
+                Vector3 tp = _aimOrigin.position;
+                Teleport(pos + new Vector3(spot.x - tp.x, 0f, spot.z - tp.z), yaw);
+                yield return Hold(0.5f);
+
+                var tracked = new List<Tracked>();
+                int perLayer = Mathf.Max(1, _job.hopperFillX.Length * _job.hopperFillZ.Length);
+                foreach (float y in _job.hopperFillY)
+                {
+                    foreach (float z in _job.hopperFillZ)
+                        foreach (float x in _job.hopperFillX)
+                        {
+                            Vector3 wp = _robot.transform.TransformPoint(new Vector3(x, y, z));
+                            var go = Instantiate(_fuelPrefab, wp, Quaternion.identity, _gpParent);
+                            _spawnedBalls.Add(go);
+                            var rb = go.GetComponent<Rigidbody>();
+                            if (rb != null) { rb.velocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
+                            tracked.Add(new Tracked { go = go, rb = rb, ctrl = go.GetComponent<RebuiltGamePieceController>(), spawnTime = Time.time, prevPos = wp });
+                        }
+                    yield return Hold(0.35f);
+                }
+                yield return Hold(_job.bpsSettleSeconds);
+                var inHopper = tracked.Where(b => b.rb != null && InsideRobot(b.rb.position, true)).ToList();
+                var stats = new ShotStats { fired = inHopper.Count, loaded = inHopper.Count };
+                Vector3 turretPos = _aimOrigin.position;
+                stats.horizDistance = Vector2.Distance(new Vector2(turretPos.x, turretPos.z), new Vector2(_tgtPos.x, _tgtPos.z));
+                Vector3 toHub = new Vector3(_tgtPos.x - turretPos.x, 0f, _tgtPos.z - turretPos.z).normalized;
+                Vector3 right = new Vector3(toHub.z, 0f, -toHub.x);
+
+                SetKeys(true, false);
+                float t0 = Time.time, lastLaunch = t0, deadline = t0 + _job.hopperShootSeconds;
+                int launchedSoFar = 0;
+                while (Time.time < deadline)
+                {
+                    KeepMatchEnabled();
+                    PumpKeys();
+                    yield return new WaitForFixedUpdate();
+                    Step(inHopper, toHub, right);
+                    int ln = inHopper.Count(b => b.launched);
+                    if (ln > launchedSoFar) { launchedSoFar = ln; lastLaunch = Time.time; }
+                    int inside = inHopper.Count(b => !b.launched && b.rb != null && InsideRobot(b.rb.position, true));
+                    if (inside == 0 && Time.time > lastLaunch + 1.5f) break;
+                    if (Time.time > lastLaunch + 4f) break;
+                }
+                stats.interpDistance = _fwInterp.Distance;
+                float landBy = Time.time + 2f;
+                while (Time.time < landBy) { KeepMatchEnabled(); PumpKeys(); yield return new WaitForFixedUpdate(); Step(inHopper, toHub, right); }
+                SetKeys(false, false);
+
+                stats.launched = inHopper.Count(b => b.launched);
+                var measured = inHopper.Where(b => b.launched && b.measured).ToList();
+                if (measured.Count > 0)
+                {
+                    stats.avgSpeed = measured.Average(b => b.launchSpeed);
+                    stats.avgPitch = measured.Average(b => b.launchPitch);
+                    stats.speedStd = Std(measured.Select(b => b.launchSpeed));
+                    stats.pitchStd = Std(measured.Select(b => b.launchPitch));
+                    stats.hoodErrAvg = measured.Average(b => b.hoodErr);
+                    stats.rpmAtLaunchAvg = measured.Average(b => b.wheelRpm);
+                }
+                stats.scored = inHopper.Count(b => b.scored);
+                stats.leftInside = inHopper.Count(b => !b.launched && b.rb != null && InsideRobot(b.rb.position, true));
+                var launchTimes = inHopper.Where(b => b.launched).Select(b => b.launchTime).OrderBy(x => x).ToList();
+                if (launchTimes.Count >= 2) stats.bps = (launchTimes.Count - 1) / Mathf.Max(1e-3f, launchTimes[^1] - launchTimes[0]);
+                var crossed = inHopper.Where(b => b.crossed).ToList();
+                stats.crossed = crossed.Count;
+                if (crossed.Count > 0)
+                {
+                    var drs = crossed.Select(b => b.dr).OrderBy(x => x).ToList();
+                    stats.medianDr = drs.Count % 2 == 1 ? drs[drs.Count / 2] : 0.5f * (drs[drs.Count / 2 - 1] + drs[drs.Count / 2]);
+                    stats.avgDr = drs.Average();
+                    stats.avgDLat = crossed.Average(b => b.dLat);
+                    stats.avgTof = crossed.Average(b => b.tof);
+                    stats.drStd = Std(drs);
+                }
+                _lastTracked = inHopper;
+                CleanupBalls();
+                done(stats);
+            }
+
+            private string HopperLine(ShotStats s) =>
+                $"loaded {s.loaded}, launched {s.launched}, scored {s.scored} ({(s.loaded > 0 ? 100f * s.scored / s.loaded : 0f):F0}%), left inside {s.leftInside} | " +
+                $"range error median {F(s.medianDr)} avg {F(s.avgDr)} std {F(s.drStd)}, sideways {F(s.avgDLat)} | v0 {s.avgSpeed:F2}+/-{s.speedStd:F2} pitch {s.avgPitch:F1}+/-{s.pitchStd:F1} " +
+                $"hoodErr {s.hoodErrAvg:+0.0;-0.0;0.0} | {s.bps:F1} balls/s";
+
+            private IEnumerator HopperMap(string mode)
+            {
+                if (_job.hopperFillX.Length == 0 || _job.hopperFillZ.Length == 0 || _job.hopperFillY.Length == 0) { _fit.error = "job hopperFillX/Z/Y not set"; yield break; }
+                if (!TryPickSpot(2.0f, out Vector3 park, out _)) park = new Vector3(_hubPos.x + Mathf.Sign(_hubPos.x) * 2f, 0f, _hubPos.z);
+                Teleport(new Vector3(park.x, _spawnY, park.z), SpotYaw(park));
+                yield return DeployIntakeForHopper();
+                var fwMap = _origFwMap; var hoodMap = _origHoodMap;
+                float[] dists = mode == "hopperfill" ? new[] { _job.hopperFillDistance }
+                    : mode == "hopperverify" && _job.verifyDistances != null && _job.verifyDistances.Length > 0 ? _job.verifyDistances : _job.distances;
+                int totalScored = 0, totalLoaded = 0;
+                foreach (float d in dists)
+                {
+                    if (!TryPickSpot(d, out Vector3 spot, out float ang))
+                    {
+                        _log.AppendLine($"HOPPER d={d:F2}m: skipped, no spot that keeps the whole robot (intake out) on the field");
+                        continue;
+                    }
+                    // the robot's own interpolation distance from that spot: robot root to the hub node
+                    Quaternion rot = Quaternion.Euler(0f, SpotYaw(spot), 0f);
+                    Vector3 rootPos = new Vector3(spot.x, _spawnY, spot.z) - rot * new Vector3(_aimLocal.x, 0f, _aimLocal.z);
+                    float mapD = Vector3.Distance(rootPos, _hubPos);
+                    float rpm0 = TableAt(fwMap, mapD), hood0 = TableAt(hoodMap, mapD);
+                    string head = $"HOPPER d={d:F2}m from ({spot.x:F2},{spot.z:F2}) {ang:+0;-0;0}deg{FootprintNote(spot)} | table at {mapD:F2} m: {rpm0:F0} rpm hood {hood0:F1}";
+                    ShotStats s = null;
+                    if (mode != "hoppermap")
+                    {
+                        StatusSummary = $"hopper {mode} d={d:F2}m";
+                        yield return HopperVolley(spot, 0f, 0f, true, r => s = r);
+                        totalScored += s.scored; totalLoaded += s.loaded;
+                        _log.AppendLine(head);
+                        _log.AppendLine($"  {HopperLine(s)}");
+                        if (mode == "hopperfill")
+                        {
+                            var left = _lastTracked.Where(b => !b.launched && b.rb != null).Select(b => _robot.transform.InverseTransformPoint(b.rb.position)).ToList();
+                            if (left.Count > 0) _log.AppendLine("  still in the robot (robot-local): " + string.Join(" ", left.Take(12).Select(v => $"({v.x:F2},{v.y:F2},{v.z:F2})")));
+                        }
+                        SaveProgress();
+                        continue;
+                    }
+                    _log.AppendLine(head);
+                    float rpm = rpm0, prevRpm = float.NaN, prevDr = float.NaN, bestErr = float.PositiveInfinity, bestRpm = rpm0;
+                    for (int it = 0; it < _job.hopperMapIterations; it++)
+                    {
+                        StatusSummary = $"hopper map d={d:F2}m {rpm:F0} rpm";
+                        yield return HopperVolley(spot, rpm, hood0, false, r => s = r);
+                        _log.AppendLine($"  {rpm,5:F0} rpm: {HopperLine(s)}");
+                        SaveProgress();
+                        if (s.crossed == 0) { prevRpm = float.NaN; rpm *= 1.08f; continue; }
+                        float dr = s.medianDr;
+                        if (Mathf.Abs(dr) < bestErr) { bestErr = Mathf.Abs(dr); bestRpm = rpm; }
+                        if (Mathf.Abs(dr) < 0.10f) break;
+                        float next = !float.IsNaN(prevDr) && Mathf.Abs(dr - prevDr) > 0.02f
+                            ? rpm - dr * (rpm - prevRpm) / (dr - prevDr)
+                            : rpm * Mathf.Sqrt(Mathf.Max(0.5f, s.horizDistance) / Mathf.Max(0.5f, s.horizDistance + dr));
+                        prevRpm = rpm; prevDr = dr;
+                        rpm = Mathf.Clamp(next, Mathf.Max(_job.rpmMin, rpm * 0.8f), Mathf.Min(_job.rpmMax, rpm * 1.25f));
+                    }
+                    yield return HopperVolley(spot, bestRpm, hood0, false, r => s = r);
+                    bool ok = s.loaded > 0 && s.scored >= _job.hopperAcceptFraction * s.loaded;
+                    _log.AppendLine($"  VERIFY {bestRpm:F0} rpm hood {hood0:F1}: {HopperLine(s)}{(ok ? "" : " REJECTED")}");
+                    _fit.points.Add(new FitPoint
+                    {
+                        horizDistance = s.horizDistance, interpDistance = s.interpDistance > 0.1f ? s.interpDistance : mapD, rpm = bestRpm, hood = hood0,
+                        scored = s.scored, fired = s.loaded, avgDr = s.avgDr, avgDLat = s.avgDLat, tof = s.avgTof, ok = ok
+                    });
+                    _log.AppendLine($"HOPPER BEST d={d:F2}m: {bestRpm:F0} rpm, hood {hood0:F1}, {s.scored}/{s.loaded} scored{(ok ? "" : " (rejected)")}");
+                    SaveProgress();
+                }
+                if (mode != "hoppermap") _log.AppendLine($"HOPPER {mode.ToUpperInvariant()} TOTAL: {totalScored}/{totalLoaded} scored");
+                _log.AppendLine("HOPPER RUN DONE");
+            }
+
             // ---------------- exit speed vs rpm ----------------
             private IEnumerator SpeedTest()
             {
@@ -3151,12 +3539,24 @@ namespace MoSim.EditorTools
                     RestoreRoller(wheel, snap);
                     for (int i = 0; i < hoodCols.Length; i++) hoodCols[i].sharedMaterial = hoodMats[i];
                     float hoodForVariant = _job.speedTestHood;
+                    var switchedOff = new List<Collider>();
                     foreach (string part in variant.Split(';'))
                     {
                         int eq = part.IndexOf('=');
                         if (eq <= 0) continue;
                         string key = part.Substring(0, eq).Trim(), val = part.Substring(eq + 1).Trim();
                         if (key == "hood") { hoodForVariant = float.Parse(val, System.Globalization.CultureInfo.InvariantCulture); continue; }
+                        if (key == "off")
+                        {
+                            // switch off colliders whose robot-relative path is this, or sits under it
+                            foreach (var c in _robot.GetComponentsInChildren<Collider>(true))
+                            {
+                                string rp = RelPath(_robot.transform, c.transform);
+                                if (c.enabled && (rp == val || rp.StartsWith(val + "/"))) { c.enabled = false; switchedOff.Add(c); }
+                            }
+                            if (switchedOff.Count == 0) _log.AppendLine($"  (no collider at {val})");
+                            continue;
+                        }
                         if (key == "hoodFriction")
                         {
                             float fr = float.Parse(val, System.Globalization.CultureInfo.InvariantCulture);
@@ -3170,9 +3570,10 @@ namespace MoSim.EditorTools
                     foreach (float rpm in _job.speedTestRpms)
                     {
                         ShotStats s = null;
-                        yield return Volley(spot, rpm, hoodForVariant, 2, _job.ballInterval, r => s = r);
-                        line.Append($" | {rpm,5:F0}: v0 {s.avgSpeed:F2} pitch {s.avgPitch:F1} wheel {s.rpmAtLaunchAvg:F0} ({s.launched}/{s.fired}, dr {F(s.medianDr)})");
+                        yield return Volley(spot, rpm, hoodForVariant, Mathf.Max(1, _job.speedTestBalls), _job.ballInterval, r => s = r);
+                        line.Append($" | {rpm,5:F0}: v0 {s.avgSpeed:F2} pitch {s.avgPitch:F1} wheel {s.rpmAtLaunchAvg:F0} ({s.launched}/{s.fired}, scored {s.scored}, dr {F(s.medianDr)}){LaneNote()}");
                     }
+                    foreach (var c in switchedOff) c.enabled = true;
                     _log.AppendLine(line.ToString());
                     SaveProgress();
                 }
@@ -4291,7 +4692,7 @@ namespace MoSim.EditorTools
                 File.WriteAllText(LogPath, _log.ToString());
                 if (_mode == "passmap")
                     File.WriteAllText(PassFitJsonPath, JsonUtility.ToJson(_fit, true));
-                else if (_mode != "verify" && _mode != "passverify")
+                else if (_mode != "verify" && _mode != "passverify" && _mode != "hopperverify" && _mode != "hopperfill")
                     File.WriteAllText(FitPath, JsonUtility.ToJson(_fit, true));
             }
 
