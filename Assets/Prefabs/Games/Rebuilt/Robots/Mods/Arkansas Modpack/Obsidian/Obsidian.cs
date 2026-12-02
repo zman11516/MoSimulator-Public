@@ -20,7 +20,14 @@ public class Obsidian : RebuiltTurretRobot
     [SerializeField] private GenericJoint hoodJoint;
     [SerializeField] private GenericJoint intakeJoint;
     [SerializeField] private GenericJoint climberJoint;
+    [Tooltip("The sprung intake ramp: a Rigidbody + HingeJoint (spring) on the intake arm in the prefab, moved only by " +
+             "physics. Referenced here so it can collide with the chassis (the bumper folds it as the intake stows) " +
+             "while ignoring the intake arm it hangs from.")]
     [SerializeField] private Transform intakeRampPivot;
+    [Tooltip("Chassis colliders (each entry and its children) the sprung ramp passes through, e.g. the smooth hopper " +
+             "wall its side arms slide beside as the intake retracts. Everything else on the chassis, the bumpers " +
+             "included, stays solid to the ramp.")]
+    [SerializeField] private Transform[] rampIgnoreParts;
 
     [Header("Rollers")]
     [SerializeField] private RollerGroup intakeRollers;
@@ -38,11 +45,16 @@ public class Obsidian : RebuiltTurretRobot
     [SerializeField] private RebuiltInterpolation flywheelInterpolation;
     [SerializeField] private RebuiltInterpolation hoodInterpolation;
 
+    [Header("Pass Interpolation")]
+    [Tooltip("Flywheel rpm vs distance to the closest pass target, used while passing (outside the alliance zone, " +
+             "where the turret aims at the pass target). Leave empty to pass with the hub tables.")]
+    [SerializeField] private RebuiltInterpolation passFlywheelInterpolation;
+    [Tooltip("Hood angle vs distance to the closest pass target, used while passing. Leave empty to pass with the hub tables.")]
+    [SerializeField] private RebuiltInterpolation passHoodInterpolation;
+
     [Header("Intake Values")]
     [SerializeField] private float intakeDeployedDistance = 0f;
     [SerializeField] private float intakeStowedDistance = -9.5f;
-    [SerializeField] private float intakeRampFoldAngle = -35f;
-    [SerializeField] private float intakeRampFoldSpeed = 360f;
     [SerializeField] private bool addIntakeEntranceBlocker = true;
    
     [Header("Hopper Agitation")]
@@ -56,13 +68,14 @@ public class Obsidian : RebuiltTurretRobot
     [SerializeField] private float agitateBackoffDistance = 1.5f;
     [SerializeField] private float agitateHalfPeriod = 0.4f;
     [SerializeField] private float agitateRollerDivider = 4f;
-    [Tooltip("While agitating the ramp folds on each in-stroke and drops on each out-stroke, but only while the " +
-             "intake is at least this far (intake joint units) from stowed. Closer than that the ramp would hit " +
-             "the bumper, so it stays folded. Raise it if the ramp still clips the bumper.")]
-    [SerializeField] private float agitateRampClearance = 4f;
 
     [Header("Spindexer Values")]
     [SerializeField] private float spindexerReverseRpm = -1000f;
+    [Tooltip("Front cross roller that pulls balls from the intake into the hopper. While the spindexer reverse-holds, " +
+             "this roller keeps pulling inward at hopperInfeedHoldRpm, so held balls aren't pushed out of the open front " +
+             "when the intake is deployed. Leave empty to reverse it with the rest of the spindexer.")]
+    [SerializeField] private InteractionRoller hopperInfeedRoller;
+    [SerializeField] private float hopperInfeedHoldRpm = 3500f;
 
     [Header("Shooter Values")]
     [SerializeField] private float hoodMaxAngle = 35f;
@@ -75,32 +88,10 @@ public class Obsidian : RebuiltTurretRobot
     [SerializeField] private float feedHoldToleranceMultiplier = 1.5f;
     [SerializeField] private float trenchClearDistance = 0.25f;
 
-    [Header("Hood Arc")]
-    [Tooltip("Replace the CAD hood colliders with a generated arc. The sim ball is rigid, so the hood has to clear " +
-             "the roller's solid core plus a full ball diameter; the CAD hood is sized for a squishing foam ball.")]
-    [SerializeField] private bool generateHoodArc = true;
-    [Tooltip("Metres from the flywheel axis to the hood's inner face, after the entry flare.")]
-    [SerializeField] private float hoodArcRadius = 0.20f;
-    [Tooltip("Metres from the flywheel axis to the hood's inner face at the bottom of the entry flare.")]
-    [SerializeField] private float hoodArcEntryRadius = 0.24f;
-    [Tooltip("Degrees in the wheel plane: 0 points from the axis toward the hood side, +90 points up.")]
-    [SerializeField] private float hoodArcStartAngle = -40f;
-    [SerializeField] private float hoodArcFlareEndAngle = 0f;
-    [SerializeField] private float hoodArcEndAngle = 15f;
-    [SerializeField] private int hoodArcSegments = 10;
-    [SerializeField] private float hoodArcWidth = 0.17f;
-    [SerializeField] private float hoodArcThickness = 0.01f;
-    [Tooltip("CAD hood colliders farther than this from the flywheel axis are disabled when the arc is generated.")]
-    [SerializeField] private float hoodCadColliderMinRadius = 0.12f;
-    [Tooltip("Turret colliders that a ball this size would hit on its way around the arc are disabled " +
-             "(the shooter side plates 5105/5106 reach into the ball path).")]
-    [SerializeField] private bool clearHoodBallPath = true;
-    [SerializeField] private float fuelRadius = 0.075f;
-    [Tooltip("Friction on the generated arc. With a frictionless hood the flywheel mostly spins the ball in place " +
-             "instead of rolling it out, so the shot leaves slow and with random spin.")]
-    [SerializeField, Range(0f, 1.5f)] private float hoodArcFriction = 0.6f;
+    // The hood ball path (the arc the ball rides around the flywheel, the heading rails that centre it and the cope
+    // hood past the end of the hood) is built from colliders under Turret Pivot/Hood Offset/Hood/Hood Arc in the
+    // prefab. The CAD hood colliders and the side-plate clusters that reach into the ball path are switched off there.
 
- 
       [Header("Debug")]
     [Tooltip("While shooting, log feeder state and every fuel that has sat still inside the robot for over a second, " +
              "with what it is touching.")]
@@ -138,7 +129,6 @@ public class Obsidian : RebuiltTurretRobot
     private float _agitateSwitch;
     private int _agitateStroke;
 
-    private Transform _hoodArc;
 
     private readonly Dictionary<Rigidbody, float> _exitHold = new Dictionary<Rigidbody, float>();
     private readonly List<Rigidbody> _exitExpired = new List<Rigidbody>();
@@ -148,6 +138,7 @@ public class Obsidian : RebuiltTurretRobot
     private float _nextJamReport;
     private bool _feedLatched;
     private bool _feeding;
+    private bool _passing;
     private readonly Queue<float> _shotTimes = new Queue<float>();
     private readonly Collider[] _jamHits = new Collider[16];
     private readonly HashSet<Rigidbody> _shotMeasured = new HashSet<Rigidbody>();
@@ -180,6 +171,14 @@ public class Obsidian : RebuiltTurretRobot
             _mapReference = flywheelInterpolation.transformOverride;
         }
         if (hoodInterpolation != null) hoodInterpolation.Initialize(this);
+        foreach (var pass in new[] { passFlywheelInterpolation, passHoodInterpolation })
+        {
+            if (pass == null) continue;
+            if (pass.interpolationMap == null) pass.interpolationMap = new DistanceValue[0];
+            // measure from the same point as the hub tables unless the pass table names its own
+            if (pass.transformOverride == null && flywheelInterpolation != null) pass.transformOverride = flywheelInterpolation.transformOverride;
+            pass.Initialize(this);
+        }
 
         _intakeDeployed = false;
         _intakeTarget = intakeStowedDistance;
@@ -195,26 +194,18 @@ public class Obsidian : RebuiltTurretRobot
     protected override void LateInit()
     {
         base.LateInit();
-        if (generateHoodArc) BuildHoodArc();
         IgnoreSelfCollisions();
         if (hoodJoint != null)
         {
+            // Frictionless hood, except where the prefab gives a collider its own material (the hood arc, rails and
+            // cope hood each carry theirs).
             var mat = new PhysicMaterial("Obsidian Hood")
             {
                 dynamicFriction = 0f, staticFriction = 0f, bounciness = 0f,
                 frictionCombine = PhysicMaterialCombine.Minimum, bounceCombine = PhysicMaterialCombine.Minimum
             };
-            foreach (var c in hoodJoint.GetComponentsInChildren<Collider>(true)) c.sharedMaterial = mat;
-        }
-        if (_hoodArc != null)
-        {
-            // Maximum combine so the fuel's own low friction (0.1, Average) doesn't water it down.
-            var arcMat = new PhysicMaterial("Obsidian Hood Arc")
-            {
-                dynamicFriction = hoodArcFriction, staticFriction = hoodArcFriction, bounciness = 0f,
-                frictionCombine = PhysicMaterialCombine.Maximum, bounceCombine = PhysicMaterialCombine.Minimum
-            };
-            foreach (var c in _hoodArc.GetComponentsInChildren<Collider>(true)) c.sharedMaterial = arcMat;
+            foreach (var c in hoodJoint.GetComponentsInChildren<Collider>(true))
+                if (c.sharedMaterial == null) c.sharedMaterial = mat;
         }
     }
 
@@ -224,105 +215,6 @@ public class Obsidian : RebuiltTurretRobot
          }
 
     
-    // The hood joint's origin sits on the flywheel shaft and its local X is the shaft axis, so the arc is built
-    // around that and parented to the hood so it follows the hood angle.
-    private void BuildHoodArc()
-    {
-        if (hoodJoint == null || hoodArcSegments < 1) return;
-        Transform hood = hoodJoint.transform;
-        if (hood.Find("Generated Hood Arc") != null) return;
-
-        Vector3 center = hood.position;
-        Vector3 axis = hood.right;
-
-        // Hood side = where the CAD hood colliders sit around the shaft; those are then replaced by the arc.
-        Vector3 sideSum = Vector3.zero;
-        foreach (var c in hood.GetComponentsInChildren<Collider>(true))
-        {
-            if (c.isTrigger || !c.enabled || !c.gameObject.activeInHierarchy) continue;
-            Vector3 radial = Vector3.ProjectOnPlane(c.bounds.center - center, axis);
-            if (radial.magnitude < hoodCadColliderMinRadius) continue;
-            sideSum += radial;
-            c.enabled = false;
-        }
-        if (sideSum.sqrMagnitude < 1e-8f) return;
-
-        Vector3 outDir = sideSum.normalized;
-        Vector3 upDir = Vector3.Cross(axis, outDir);
-        if (Vector3.Dot(upDir, transform.up) < 0f) upDir = -upDir;
-
-        var arc = new GameObject("Generated Hood Arc");
-        arc.layer = hood.gameObject.layer;
-        arc.transform.SetParent(hood, false);
-        _hoodArc = arc.transform;
-
-        float RadiusAt(float deg)
-        {
-            if (deg >= hoodArcFlareEndAngle || hoodArcFlareEndAngle <= hoodArcStartAngle) return hoodArcRadius;
-            float t = Mathf.InverseLerp(hoodArcStartAngle, hoodArcFlareEndAngle, deg);
-            return Mathf.Lerp(hoodArcEntryRadius, hoodArcRadius, t);
-        }
-        Vector3 PointAt(float deg)
-        {
-            float rad = deg * Mathf.Deg2Rad;
-            return center + RadiusAt(deg) * (Mathf.Cos(rad) * outDir + Mathf.Sin(rad) * upDir);
-        }
-
-        float step = (hoodArcEndAngle - hoodArcStartAngle) / hoodArcSegments;
-        for (int i = 0; i < hoodArcSegments; i++)
-        {
-            Vector3 a = PointAt(hoodArcStartAngle + step * i);
-            Vector3 b = PointAt(hoodArcStartAngle + step * (i + 1));
-            Vector3 chord = b - a;
-            Vector3 mid = (a + b) * 0.5f;
-            Vector3 inward = Vector3.ProjectOnPlane(center - mid, axis).normalized;
-
-            var seg = new GameObject("Hood Arc " + i);
-            seg.layer = arc.layer;
-            seg.transform.SetParent(arc.transform, true);
-            seg.transform.SetPositionAndRotation(mid - inward * (hoodArcThickness * 0.5f),
-                Quaternion.LookRotation(chord.normalized, inward));
-            var box = seg.AddComponent<BoxCollider>();
-            box.size = new Vector3(hoodArcWidth, hoodArcThickness, chord.magnitude * 1.05f);
-        }
-
-        if (clearHoodBallPath) ClearHoodBallPath(arc.transform, center, outDir, upDir, RadiusAt);
-    }
-
-    // Sweep a fuel-sized sphere around the arc (riding the hood face, and a little inside it) and disable any
-    // turret-mounted collider it touches, other than the arc itself and the rollers.
-    private void ClearHoodBallPath(Transform arc, Vector3 center, Vector3 outDir, Vector3 upDir,
-        System.Func<float, float> radiusAt)
-    {
-        Transform scope = turret != null ? turret.transform : hoodJoint.transform.parent;
-        if (scope == null) return;
-        Physics.SyncTransforms();
-
-        var hits = new Collider[32];
-        var cleared = new List<string>();
-        float probe = fuelRadius - 0.002f;
-        for (float deg = hoodArcStartAngle; deg <= hoodArcEndAngle + 0.01f; deg += 2.5f)
-        {
-            float rad = deg * Mathf.Deg2Rad;
-            Vector3 dir = Mathf.Cos(rad) * outDir + Mathf.Sin(rad) * upDir;
-            foreach (float inset in new[] { 0f, 0.015f })
-            {
-                Vector3 p = center + dir * (radiusAt(deg) - fuelRadius - inset);
-                int n = Physics.OverlapSphereNonAlloc(p, probe, hits, ~0, QueryTriggerInteraction.Ignore);
-                for (int i = 0; i < n; i++)
-                {
-                    Collider c = hits[i];
-                    if (!c.enabled || !c.transform.IsChildOf(scope) || c.transform.IsChildOf(arc)) continue;
-                    if (c.GetComponentInParent<InteractionRoller>() != null) continue;
-                    c.enabled = false;
-                    cleared.Add(c.transform.parent != null ? c.transform.parent.name + "/" + c.name : c.name);
-                }
-            }
-        }
-        if (cleared.Count > 0) Debug.Log($"[Obsidian] Cleared {cleared.Count} collider(s) from the hood ball path: {string.Join(", ", cleared)}");
-    }
-
-   
     private void IgnoreSelfCollisions()
     {
         var all = GetComponentsInChildren<Collider>(true);
@@ -333,13 +225,29 @@ public class Obsidian : RebuiltTurretRobot
             intakeJoint ? intakeJoint.transform : null,
             climberJoint ? climberJoint.transform : null
         };
+        Transform ramp = intakeRampPivot;
+        Transform intake = intakeJoint ? intakeJoint.transform : null;
         foreach (var a in all)
         {
-            Transform part = System.Array.Find(moving, m => m != null && a.transform.IsChildOf(m));
+            bool onRamp = ramp != null && a.transform.IsChildOf(ramp);
+            Transform part = onRamp ? ramp : System.Array.Find(moving, m => m != null && a.transform.IsChildOf(m));
             if (part == null) continue;
             foreach (var b in all)
             {
                 if (a == b || b.transform.IsChildOf(part)) continue;
+                if (onRamp)
+                {
+                    // The sprung ramp ignores the intake arm it hangs from and any rampIgnoreParts; it still rests on
+                    // and gets folded by the chassis (bumper) as the intake stows.
+                    bool passThrough = intake != null && b.transform.IsChildOf(intake);
+                    if (!passThrough && rampIgnoreParts != null)
+                        foreach (var ign in rampIgnoreParts)
+                            if (ign != null && b.transform.IsChildOf(ign)) { passThrough = true; break; }
+                    if (passThrough) Physics.IgnoreCollision(a, b, true);
+                    continue;
+                }
+                // chassis colliders stay solid to the ramp (see above); everything else on a moving part ignores them
+                if (ramp != null && b.transform.IsChildOf(ramp) && part == intake) continue;
                 Physics.IgnoreCollision(a, b, true);
             }
         }
@@ -429,16 +337,6 @@ public class Obsidian : RebuiltTurretRobot
         if (turret != null) turret.Align();
         if (hoodJoint != null) hoodJoint.SetTargetAngle(_hoodTarget).withAxis(JointAxis.X).useAutomaticStartingOffset();
         if (intakeJoint != null) intakeJoint.SetLinearTarget(_intakeTarget).withAxis(JointAxis.Z).useAutomaticStartingOffset();
-        if (intakeRampPivot != null)
-        {
-            // While agitating the ramp flaps with the strokes: folded on each in-stroke, down again on each
-            // out-stroke, which helps shake fuel loose. Once the arm has worked in close to the bumper there is no
-            // room for it to drop, so it stays folded rather than passing through the bumper.
-            bool roomToDrop = Mathf.Abs(_intakeTarget - intakeStowedDistance) >= agitateRampClearance;
-            bool rampDown = _intakeDeployed && (!_agitating || (!_agitateUp && roomToDrop));
-            Quaternion targetRot = Quaternion.Euler(rampDown ? 0f : intakeRampFoldAngle, 0f, 0f);
-            intakeRampPivot.localRotation = Quaternion.RotateTowards(intakeRampPivot.localRotation, targetRot, intakeRampFoldSpeed * Time.fixedDeltaTime);
-        }
         if (climberJoint != null) climberJoint.SetLinearTarget(_climberTarget).withAxis(climberAxis).useAutomaticStartingOffset();
     }
 
@@ -491,6 +389,7 @@ public class Obsidian : RebuiltTurretRobot
 
     protected override void AllianceZone()
     {
+        _passing = false;
         if (turret != null) turret.SetDefaultMap(GenericTurret.DefaultMap.Hub);
         if (flywheelInterpolation != null) flywheelInterpolation.SetDefaultMap(DefaultMap.Hub);
         if (hoodInterpolation != null) hoodInterpolation.SetDefaultMap(DefaultMap.Hub);
@@ -498,6 +397,9 @@ public class Obsidian : RebuiltTurretRobot
 
     protected override void NeutralZone()
     {
+        _passing = true;
+        if (passFlywheelInterpolation != null) passFlywheelInterpolation.SetPassMapClosest();
+        if (passHoodInterpolation != null) passHoodInterpolation.SetPassMapClosest();
         if (turret != null) turret.SetPassMapClosest();
         if (flywheelInterpolation != null) flywheelInterpolation.SetPassMapClosest();
         if (hoodInterpolation != null) hoodInterpolation.SetPassMapClosest();
@@ -565,10 +467,16 @@ public class Obsidian : RebuiltTurretRobot
         return _feedLatched;
     }
 
+    private static bool HasTable(RebuiltInterpolation i) => i != null && i.interpolationMap != null && i.interpolationMap.Length > 0;
+
     private void SpinUpAndHold()
     {
-        float rpm = ManualShoot || flywheelInterpolation == null ? manualShooterRpm : (float)flywheelInterpolation.Interpolate();
-        float hood =ManualShoot || hoodInterpolation == null ? manualHoodAngle : (float)hoodInterpolation.Interpolate();
+        // passing uses its own tables once they are filled in; until then the hub tables (old behaviour)
+        bool pass = _passing && HasTable(passFlywheelInterpolation) && HasTable(passHoodInterpolation);
+        var fwTable = pass ? passFlywheelInterpolation : flywheelInterpolation;
+        var hoodTable = pass ? passHoodInterpolation : hoodInterpolation;
+        float rpm = ManualShoot || fwTable == null ? manualShooterRpm : (float)fwTable.Interpolate();
+        float hood = ManualShoot || hoodTable == null ? manualHoodAngle : (float)hoodTable.Interpolate();
         if (shooterWheels != null) shooterWheels.SetRpm(rpm);
         _hoodTarget = NearTrench() ? hoodStowAngle : Mathf.Clamp(hood, 0f, hoodMaxAngle);
 
@@ -581,6 +489,9 @@ public class Obsidian : RebuiltTurretRobot
     private void HoldFeeders()
     {
         if (kickerRollers != null) kickerRollers.Stop();
+        // Overrides are first come, first served each step, so the infeed roller is set first and the group's
+        // reverse below leaves it alone.
+        if (hopperInfeedRoller != null) hopperInfeedRoller.OverrideRpm(hopperInfeedHoldRpm);
         if (spindexerRollers != null) spindexerRollers.OverrideRpm(spindexerReverseRpm);
     }
 }
