@@ -325,7 +325,7 @@ namespace MoSim.EditorTools
 
         private static bool IsKeptComponent(Component c)
         {
-            if (c is Transform || c is MeshFilter || c is Renderer || c is LODGroup) return true;
+            if (c is Transform || c is MeshFilter || c is Renderer || c is LODGroup || c is TMPro.TMP_Text) return true;
             if (c is WheelCollider) return false;
             return c is Collider || c is Collider2D;
         }
