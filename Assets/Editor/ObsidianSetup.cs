@@ -1504,6 +1504,8 @@ namespace MoSim.EditorTools
                 root.name = "ObsidianMainMenu";
                 StowObsidianIntake(root);
                 StripComponents(root, keepColliders: false);
+                if (root.GetComponent<Animator>() == null)
+                    root.AddComponent<Animator>();
                 var saved = PrefabUtility.SaveAsPrefabAsset(root, destPath);
                 if (saved == null) { sb.AppendLine("ERROR failed to save " + destPath); return null; }
                 sb.AppendLine($"ObsidianMainMenu: saved {destPath} (renderers={saved.GetComponentsInChildren<MeshRenderer>(true).Length})");
@@ -1571,6 +1573,23 @@ namespace MoSim.EditorTools
                 if (settings == null) settings = root.AddComponent<RobotFramework.SpawnpointSelectionSettings>();
                 settings.bumperMeshes = bumperMeshes;
                 settings.materialIndex = materialIndex;
+
+                foreach (var mr in bumperMeshes)
+                {
+                    if (mr == null) continue;
+                    mr.gameObject.tag = "Bumpers";
+                    if (mr.GetComponent<Collider>() == null)
+                    {
+                        var box = mr.gameObject.AddComponent<BoxCollider>();
+                        var filter = mr.GetComponent<MeshFilter>();
+                        Mesh mesh = filter != null ? filter.sharedMesh : null;
+                        if (mesh != null)
+                        {
+                            box.center = mesh.bounds.center;
+                            box.size = mesh.bounds.size;
+                        }
+                    }
+                }
 
                 var saved = PrefabUtility.SaveAsPrefabAsset(root, destPath);
                 if (saved == null) { sb.AppendLine("ERROR failed to save " + destPath); return null; }
