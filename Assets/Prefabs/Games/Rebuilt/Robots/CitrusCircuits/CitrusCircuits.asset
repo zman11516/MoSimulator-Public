@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   teamNumber: 1678
   teamName: CitrusCircuits
-  robotImage: {fileID: 21300000, guid: f64e8392a678cf841bb9bda6db436799, type: 3}
+  robotImage: {fileID: 21300000, guid: af135a672b7bb214f983b7df90823ce3, type: 3}
   mainRobot:
     displayName: 
     robotPrefab: {fileID: 1529674973660865538, guid: 0d9e9c52c9e8a0d4db9a45b34a8062dd,
