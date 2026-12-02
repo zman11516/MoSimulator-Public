@@ -55,6 +55,7 @@ public class Obsidian : RebuiltTurretRobot
     [Header("Intake Values")]
     [SerializeField] private float intakeDeployedDistance = 0f;
     [SerializeField] private float intakeStowedDistance = -9.5f;
+    [SerializeField] private float intakeMaxForce = 150f;
     [SerializeField] private bool addIntakeEntranceBlocker = true;
    
     [Header("Hopper Agitation")]
@@ -118,6 +119,7 @@ public class Obsidian : RebuiltTurretRobot
 
     private float _intakeTarget;
     private bool _intakeDeployed;
+    private ConfigurableJoint _intakeConfigurableJoint;
     private float _hoodTarget;
     private bool _deployClimb;
     private float _climberTarget;
@@ -154,6 +156,7 @@ public class Obsidian : RebuiltTurretRobot
     }
 
     private bool ShootHeld => OuttakeAction || ManualShoot || AutoPass;
+    private bool OuttakeIntakeHeld => StowAction || DpadL;
     private bool NearTrench() => turret != null && UnderTrench(turret.transform, trenchClearDistance);
 
     protected override void Init()
@@ -162,7 +165,11 @@ public class Obsidian : RebuiltTurretRobot
 
         if (turret != null) turret.SetPid(turretPid);
         if (hoodJoint != null) hoodJoint.SetPid(hoodPid);
-        if (intakeJoint != null) intakeJoint.SetPid(intakePid);
+        if (intakeJoint != null)
+        {
+            intakeJoint.SetPid(intakePid);
+            _intakeConfigurableJoint = intakeJoint.GetComponent<ConfigurableJoint>();
+        }
         if (climberJoint != null) climberJoint.SetPid(climberPid);
 
         if (flywheelInterpolation != null)
@@ -195,6 +202,7 @@ public class Obsidian : RebuiltTurretRobot
     {
         base.LateInit();
         IgnoreSelfCollisions();
+        ConfigureIntakeLimits();
         if (hoodJoint != null)
         {
             // Frictionless hood, except where the prefab gives a collider its own material (the hood arc, rails and
@@ -215,6 +223,20 @@ public class Obsidian : RebuiltTurretRobot
          }
 
     
+    private void ConfigureIntakeLimits()
+    {
+        if (_intakeConfigurableJoint == null) return;
+        float midMeters = 0.5f * (intakeDeployedDistance + intakeStowedDistance) * 0.0254f;
+        float halfSpan = 0.5f * Mathf.Abs(intakeDeployedDistance - intakeStowedDistance) * 0.0254f;
+        Vector3 midWorld = _intakeConfigurableJoint.transform.TransformPoint(_intakeConfigurableJoint.anchor + Vector3.forward * midMeters);
+        _intakeConfigurableJoint.autoConfigureConnectedAnchor = false;
+        _intakeConfigurableJoint.connectedAnchor = _intakeConfigurableJoint.connectedBody != null
+            ? _intakeConfigurableJoint.connectedBody.transform.InverseTransformPoint(midWorld)
+            : midWorld;
+        _intakeConfigurableJoint.linearLimit = new SoftJointLimit { limit = halfSpan };
+        _intakeConfigurableJoint.zMotion = ConfigurableJointMotion.Limited;
+    }
+
     private void IgnoreSelfCollisions()
     {
         var all = GetComponentsInChildren<Collider>(true);
@@ -288,7 +310,7 @@ public class Obsidian : RebuiltTurretRobot
     private void IntakeArm()
     {
         if (IntakeAction) _intakeDeployed = true;
-        if (StowAction) _intakeDeployed = false;
+        if (StowAction || RobotSpecial) _intakeDeployed = false;
                bool shoot = ShootHeld;
         if (shoot && !_wasShooting) _shootStart = Time.time;
         _wasShooting = shoot;
@@ -324,7 +346,7 @@ public class Obsidian : RebuiltTurretRobot
 
     private void Climber()
     {
-        if (ClimbAction.WasTriggered() && BaseGameManager.Instance.RobotState != RobotState.Disabled)
+        if (DpadUp.WasTriggered() && BaseGameManager.Instance.RobotState != RobotState.Disabled)
         {
             _deployClimb = !_deployClimb;
         }
@@ -337,6 +359,16 @@ public class Obsidian : RebuiltTurretRobot
         if (turret != null) turret.Align();
         if (hoodJoint != null) hoodJoint.SetTargetAngle(_hoodTarget).withAxis(JointAxis.X).useAutomaticStartingOffset();
         if (intakeJoint != null) intakeJoint.SetLinearTarget(_intakeTarget).withAxis(JointAxis.Z).useAutomaticStartingOffset();
+        if (_intakeConfigurableJoint != null && intakeMaxForce > 0f &&
+            BaseGameManager.Instance != null && BaseGameManager.Instance.RobotState == RobotState.Enabled)
+        {
+            var drive = _intakeConfigurableJoint.zDrive;
+            if (!Mathf.Approximately(drive.maximumForce, intakeMaxForce))
+            {
+                drive.maximumForce = intakeMaxForce;
+                _intakeConfigurableJoint.zDrive = drive;
+            }
+        }
         if (climberJoint != null) climberJoint.SetLinearTarget(_climberTarget).withAxis(climberAxis).useAutomaticStartingOffset();
     }
 
@@ -435,7 +467,8 @@ public class Obsidian : RebuiltTurretRobot
     {
         if (intakeRollers != null)
         {
-            if (_agitating) intakeRollers.DivideSpeed(agitateRollerDivider);
+            if (OuttakeIntakeHeld) intakeRollers.FlipRpm();
+            else if (_agitating) intakeRollers.DivideSpeed(agitateRollerDivider);
             else intakeRollers.Stop();
         }
         SpinUpAndHold();
@@ -448,7 +481,11 @@ public class Obsidian : RebuiltTurretRobot
 
     protected override void Idling()
     {
-        if (intakeRollers != null) intakeRollers.Stop();
+        if (intakeRollers != null)
+        {
+            if (OuttakeIntakeHeld) intakeRollers.FlipRpm();
+            else intakeRollers.Stop();
+        }
         HoldFeeders();
         if (shooterWheels != null) shooterWheels.SetRpm(0f);
         _hoodTarget = hoodStowAngle;
