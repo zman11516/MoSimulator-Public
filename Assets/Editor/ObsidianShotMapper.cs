@@ -3434,6 +3434,15 @@ namespace MoSim.EditorTools
                         if (outside.Count > 0)
                             _log.AppendLine($"    after loading, {outside.Count} ball(s) outside the robot, robot-local: " +
                                             string.Join(" ", outside.Take(8).Select(v => $"({v.x:F2},{v.y:F2},{v.z:F2})")));
+                        {
+                            // fuel staging: is a fuel at the kicker, is the spindexer stopped, and where the balls near the kicker sit
+                            var stagedField = _robot.GetType().GetField("_fuelStaged", Np);
+                            var spx0 = GroupRollers("spindexerRollers").FirstOrDefault();
+                            var nearKicker = tracked.Where(b => b.rb != null && NearKickerEntry(_robot.transform.InverseTransformPoint(b.rb.position)))
+                                .Select(b => _robot.transform.InverseTransformPoint(b.rb.position)).OrderBy(v => v.y).ToList();
+                            _log.AppendLine($"    before Shoot: staged {(stagedField != null ? stagedField.GetValue(_robot) : "n/a")}, spindexer {(spx0 != null ? spx0.realRpm : float.NaN):F0} rpm, " +
+                                            $"{nearKicker.Count} in the kicker zone: {string.Join(" ", nearKicker.Select(v => $"({v.x:F3},{v.y:F3},{v.z:F3})"))}");
+                        }
 
                         Vector3 turretPos = _turret.transform.position;
                         Vector3 toHub = new Vector3(_hubPos.x - turretPos.x, 0f, _hubPos.z - turretPos.z).normalized;
@@ -3569,6 +3578,9 @@ namespace MoSim.EditorTools
                 if (l.z > 0.20f) return "shelf";
                 return "hopper";
             }
+
+            // the kicker column plus its entrance from the spindexer's back row (robot-local)
+            private static bool NearKickerEntry(Vector3 l) => l.x > -0.30f && l.x < 0.10f && l.z > -0.20f && l.z < 0.05f && l.y > 0.08f && l.y < 0.45f;
 
             // robot-local box around the kicker column (turret axis at x -0.14, z -0.076)
             private static bool InKicker(Vector3 l) => l.x > -0.26f && l.x < -0.02f && l.z > -0.17f && l.z < 0.02f && l.y > 0.08f && l.y < 0.40f;
@@ -4347,6 +4359,23 @@ namespace MoSim.EditorTools
                                 $"limits {(hinge.useLimits ? $"{hinge.limits.min}..{hinge.limits.max}" : "off")}, {rampCols.Length} ramp collider(s)");
                 var origSpring = hinge.spring; var origLimits = hinge.limits;
                 var origMats = rampCols.Select(c => c.sharedMaterial).ToArray();
+                // contact report: everything the intake arm and ramp touch, with the largest impulse per pair
+                var contactCols = intakeT.GetComponentsInChildren<Collider>(true);
+                foreach (var c in contactCols) c.providesContacts = true;
+                var phaseContacts = new Dictionary<(int, int), (float imp, int n)>();
+                Physics.ContactEventDelegate onContact = (scene, headers) =>
+                {
+                    foreach (var h in headers)
+                        for (int i = 0; i < h.pairCount; i++)
+                        {
+                            var cp = h.GetContactPair(i);
+                            var key = (cp.colliderInstanceID, cp.otherColliderInstanceID);
+                            phaseContacts.TryGetValue(key, out var v);
+                            phaseContacts[key] = (Mathf.Max(v.imp, cp.impulseSum.magnitude), v.n + 1);
+                        }
+                };
+                Physics.ContactEvent += onContact;
+                string ColName(int id) { var c = EditorUtility.InstanceIDToObject(id) as Collider; return c == null ? id.ToString() : RelPath(_robot.transform, c.transform) is string rp && rp.Length > 0 && c.transform.IsChildOf(_robot.transform) ? rp : "FIELD:" + c.name; }
                 foreach (string variant in _job.rampTestVariants ?? new[] { "base" })
                 {
                 hinge.spring = origSpring; hinge.limits = origLimits;
@@ -4368,6 +4397,12 @@ namespace MoSim.EditorTools
                     else if (k == "rampDamper") { var sp = hinge.spring; sp.damper = float.Parse(v, inv); hinge.spring = sp; }
                     else if (k == "rampLimitMin") { var l = hinge.limits; l.min = float.Parse(v, inv); hinge.limits = l; }
                     else if (k == "rampLimitMax") { var l = hinge.limits; l.max = float.Parse(v, inv); hinge.limits = l; }
+                    else if (k == "rehinge")
+                    {
+                        // re-assigning the connected body rebuilds the joint frames from the current pose (hinge zero = now)
+                        _log.AppendLine($"  rehinge: before hinge.angle {hinge.angle:F1}, ramp local x {Mathf.DeltaAngle(0f, rampT.localEulerAngles.x):F1}");
+                        var cb = hinge.connectedBody; hinge.connectedBody = null; hinge.connectedBody = cb;
+                    }
                     else if (k == "ignore")
                     {
                         var keys = v.Split('|').Select(x => x.Trim()).ToList();
@@ -4389,6 +4424,7 @@ namespace MoSim.EditorTools
                 {
                     deployedField.SetValue(_robot, ph.deploy);
                     SetKeys(ph.shoot, false);
+                    phaseContacts.Clear();
                     float end = Time.time + ph.secs, nextLog = 0f;
                     float aMin = float.MaxValue, aMax = float.MinValue, wMax = 0f, penMax = 0f, drift = 0f, meshPen = 0f, lowOverBumper = float.PositiveInfinity;
                     string penWith = "", meshPenWith = "";
@@ -4452,7 +4488,17 @@ namespace MoSim.EditorTools
                                     (float.IsPositiveInfinity(lowOverBumper) ? " | ramp never over the bumper" : $" | lowest ramp point over the bumper y {lowOverBumper:F3} ({(0.140f - lowOverBumper) * 1000f:+0;-0;0} mm into the visible bumper)"));
                     {
                         Vector3 ip = _robot.transform.InverseTransformPoint(intakeT.position);
-                        _log.AppendLine($"      intake body robot-local ({ip.x:F4},{ip.y:F4},{ip.z:F4})");
+                        _log.AppendLine($"      intake body robot-local ({ip.x:F4},{ip.y:F4},{ip.z:F4}) | ramp pivot local rot {rampT.localRotation.ToString("F4")} (x {Mathf.DeltaAngle(0f, rampT.localEulerAngles.x):F1} deg) vs hinge.angle {hinge.angle:F1}");
+                        var gj =intakeT.GetComponent<GenericJoint>();
+                        var cj = intakeT.GetComponent<ConfigurableJoint>();
+                        object Gv(string n) => typeof(GenericJoint).GetField(n, Np)?.GetValue(gj);
+                        _log.AppendLine($"      intake joint current {Gv("CurrentValue")} in, target {Gv("TargetValue")} in, start z {intakeT.localPosition.z - (float)(Gv("CurrentValue") ?? 0f) * 0.0254f:F4} | " +
+                                        $"localPos {intakeT.localPosition.ToString("F4")} | zMotion {cj.zMotion} limit {cj.linearLimit.limit:F3} | auto {cj.autoConfigureConnectedAnchor} connectedAnchor {cj.connectedAnchor.ToString("F4")} | " +
+                                        $"zDrive damper {cj.zDrive.positionDamper} maxF {cj.zDrive.maximumForce} | targetVel {cj.targetVelocity.ToString("F3")} | state {BaseGameManager.Instance?.RobotState} | locked {Gv("locked")}");
+                        var arb = intakeT.GetComponent<Rigidbody>();
+                        _log.AppendLine($"      arm rb sleeping {arb.IsSleeping()} vel {arb.velocity.ToString("F3")} kinematic {arb.isKinematic} constraints {arb.constraints} | joint currentForce {cj.currentForce.ToString("F1")}");
+                        foreach (var kv in phaseContacts.OrderByDescending(x => x.Value.imp).Take(10))
+                            _log.AppendLine($"      contact {ColName(kv.Key.Item1)}  <->  {ColName(kv.Key.Item2)} | max impulse {kv.Value.imp:F3} N*s over {kv.Value.n} steps");
                     }
                     if (ph.name == "stowed" || ph.name == "stow")
                     {
@@ -4471,6 +4517,8 @@ namespace MoSim.EditorTools
                 }
                 foreach (var (a, b) in ignored) Physics.IgnoreCollision(a, b, false);
                 }
+                Physics.ContactEvent -= onContact;
+                foreach (var c in contactCols) if (c != null) c.providesContacts = false;
                 hinge.spring = origSpring; hinge.limits = origLimits;
                 for (int i = 0; i < rampCols.Length; i++) rampCols[i].sharedMaterial = origMats[i];
             }

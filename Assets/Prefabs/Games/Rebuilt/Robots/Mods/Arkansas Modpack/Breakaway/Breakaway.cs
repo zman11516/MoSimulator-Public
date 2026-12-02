@@ -122,8 +122,10 @@ public class Breakaway : RebuiltTurretRobot
 
     [Header("Shoot On The Move")]
     [SerializeField] private bool improvedSotm = true;
+    [Tooltip("Drive speed while scoring or passing (Shoot, Manual Shoot or Auto Pass held), as a fraction of full speed. " +
+             "Replaces swmSettings.shootingDriveMultiplier and the old passingDriveMultiplier.")]
+    [SerializeField, Range(0f, 1f)] private float shootPassDriveMultiplier = 0.5f;
     [SerializeField, Range(0f, 1f)] private float shootingTurnMultiplier = 0.35f;
-    [SerializeField, Range(0f, 1f)] private float passingDriveMultiplier = 0.56f;
     [SerializeField, Range(0f, 1f)] private float passingTurnMultiplier = 0.56f;
     // horizontal distance from the turret to the target (m) -> ball flight time to the rim (s), measured with the shot mapper
     [SerializeField] private Vector2[] tofByDistance =
@@ -193,6 +195,8 @@ public class Breakaway : RebuiltTurretRobot
 
 
     private bool ShootHeld =>OuttakeAction || ManualShoot || AutoPass;
+    // Robot Special: outtake (intake rollers reversed, and the roller bed too when not shooting, pushing fuel out the front)
+    private bool OuttakeHeld => RobotSpecial;
     private bool NearTrench() => turret != null && UnderTrench(turret.transform, trenchClearDistance);
 
 
@@ -440,7 +444,7 @@ public class Breakaway : RebuiltTurretRobot
     private void IntakeArm()
     {
         if (IntakeAction) _intakeDeployed = true;
-        if (StowAction) _intakeDeployed = false;
+        if (StowAction || RobotSpecial2) _intakeDeployed = false;   // Robot Special 2: retract the intake
        
 
         bool shoot = ShootHeld;
@@ -478,12 +482,12 @@ public class Breakaway : RebuiltTurretRobot
 
         if (isShooting)
         {
-            driveMp = swmSettings.shootingDriveMultiplier;
+            driveMp = shootPassDriveMultiplier;
             turnMp = shootingTurnMultiplier;
         }
         else if (isPassing)
         {
-            driveMp = passingDriveMultiplier;
+            driveMp = shootPassDriveMultiplier;
             turnMp = passingTurnMultiplier;
         }
 
@@ -794,8 +798,9 @@ public class Breakaway : RebuiltTurretRobot
     // ---- rollers: each runs at its Inspector rpm unless stopped here (Stop() lasts one frame)
     protected override void Intaking()
     {
-        // intake + gentle hopper run; nothing reaches the shooter
-        hopperRollers.DivideSpeed(2f);
+        // intake + gentle hopper run; nothing reaches the shooter (outtake wins over intake)
+        if (OuttakeHeld) Outtake();
+        else hopperRollers.DivideSpeed(2f);
         feederRollers.Stop();
         kickerRollers.Stop();
         kickerBelts.Stop();
@@ -805,12 +810,23 @@ public class Breakaway : RebuiltTurretRobot
 
     protected override void IntakingAndShooting()
     {
+        if (OuttakeHeld) intakeRollers.FlipRpm();
         SpinUpAndHold();
+    }
+
+    // intake rollers and roller bed reversed: fuel goes out the front (roller overrides are first come, first served,
+    // so this runs before anything that would stop or slow them this frame)
+    private void Outtake()
+    {
+        intakeRollers.FlipRpm();
+        hopperRollers.FlipRpm();
     }
 
     protected override void Shooting()
     {
-        if (_agitating) intakeRollers.DivideSpeed(agitateRollerDivider);
+        // while shooting only the intake reverses: the roller bed keeps feeding the shooter
+        if (OuttakeHeld) intakeRollers.FlipRpm();
+        else if (_agitating) intakeRollers.DivideSpeed(agitateRollerDivider);
         else if (runIntakeWhileShooting) intakeRollers.DivideSpeed(Mathf.Max(1f, shootingIntakeDivider));
         else HoldIntake();
         SpinUpAndHold();
@@ -829,8 +845,12 @@ public class Breakaway : RebuiltTurretRobot
 
     protected override void Idling()
     {
-        HoldIntake();
-        hopperRollers.Stop();
+        if (OuttakeHeld) Outtake();
+        else
+        {
+            HoldIntake();
+            hopperRollers.Stop();
+        }
         feederRollers.Stop();
         kickerRollers.Stop();
         kickerBelts.Stop();

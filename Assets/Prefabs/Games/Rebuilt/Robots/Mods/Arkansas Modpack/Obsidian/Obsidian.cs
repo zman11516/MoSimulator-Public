@@ -11,7 +11,7 @@ using RobotFramework.Enums;
 using UnityEngine;
 
 // FRC 5454 Obsidian: turret shooter with an adjustable hood, pivoting over-the-bumper intake (3937-style deploy,
-// entrance blocker, and shooting agitation), spindexer (1706-style reverse hold when not feeding), kicker, and
+// entrance blocker, and shooting agitation), spindexer (stages one fuel at the kicker when not feeding), kicker, and
 // elevator climber. DriveController is configured on the prefab root and scaled here while shooting/passing.
 public class Obsidian : RebuiltTurretRobot
 {
@@ -55,9 +55,11 @@ public class Obsidian : RebuiltTurretRobot
     [Header("Intake Values")]
     [SerializeField] private float intakeDeployedDistance = 0f;
     [SerializeField] private float intakeStowedDistance = -9.5f;
+    [Tooltip("Where the prefab holds the intake slide, in the same inches as intakeDeployedDistance / intakeStowedDistance " +
+             "(the prefab holds it stowed). The GenericJoint reads the prefab pose as 0, so targets are sent relative to this.")]
+    [SerializeField] private float intakePrefabDistance = 0f;
     [SerializeField] private float intakeMaxForce = 150f;
-    [SerializeField] private bool addIntakeEntranceBlocker = true;
-   
+     
     [Header("Hopper Agitation")]
     [Tooltip("While shooting, the intake strokes in and out, each in-stroke going deeper than the last, until it " +
              "reaches the stowed position and holds there.")]
@@ -77,6 +79,15 @@ public class Obsidian : RebuiltTurretRobot
              "when the intake is deployed. Leave empty to reverse it with the rest of the spindexer.")]
     [SerializeField] private InteractionRoller hopperInfeedRoller;
     [SerializeField] private float hopperInfeedHoldRpm = 3500f;
+
+    [Header("Fuel Staging")]
+    [Tooltip("While not feeding the shooter (idle, intaking, spinning up), run the spindexer until a fuel is in front of " +
+             "the kicker (a beam break at stageSensorLocal, robot-local), then stop it until that fuel leaves. The kicker " +
+             "stays stopped and the hopper infeed roller keeps pulling in. Off: the spindexer reverse-holds at " +
+             "spindexerReverseRpm instead.")]
+    [SerializeField] private bool stageFuel = true;
+    [SerializeField] private Vector3 stageSensorLocal = new Vector3(-0.021f, 0.188f, -0.092f);
+    [SerializeField] private float stageSensorRadius = 0.03f;
 
     [Header("Shooter Values")]
     [SerializeField] private float hoodMaxAngle = 35f;
@@ -156,6 +167,7 @@ public class Obsidian : RebuiltTurretRobot
     private int _unjamCount;
     private int _gamePieceMask;
     private readonly Collider[] _jamSensorHits = new Collider[4];
+    private bool _fuelStaged;
     private bool _passing;
     private readonly Queue<float> _shotTimes = new Queue<float>();
     private readonly Collider[] _jamHits = new Collider[16];
@@ -172,7 +184,9 @@ public class Obsidian : RebuiltTurretRobot
     }
 
     private bool ShootHeld => OuttakeAction || ManualShoot || AutoPass;
-    private bool OuttakeIntakeHeld => StowAction || DpadL;
+    // Robot Special is the outtake: the intake rollers reverse, and when not shooting the spindexer too (see Outtake()).
+    // Stow only retracts the intake; it doesn't run any rollers.
+    private bool OuttakeHeld => RobotSpecial;
     private bool NearTrench() => turret != null && UnderTrench(turret.transform, trenchClearDistance);
 
     protected override void Init()
@@ -217,6 +231,7 @@ public class Obsidian : RebuiltTurretRobot
     protected override void LateInit()
     {
         base.LateInit();
+        ZeroRampHinge();
         IgnoreSelfCollisions();
         ConfigureIntakeLimits();
         if (hoodJoint != null)
@@ -242,15 +257,32 @@ public class Obsidian : RebuiltTurretRobot
     private void ConfigureIntakeLimits()
     {
         if (_intakeConfigurableJoint == null) return;
-        float midMeters = 0.5f * (intakeDeployedDistance + intakeStowedDistance) * 0.0254f;
-        float halfSpan = 0.5f * Mathf.Abs(intakeDeployedDistance - intakeStowedDistance) * 0.0254f;
-        Vector3 midWorld = _intakeConfigurableJoint.transform.TransformPoint(_intakeConfigurableJoint.anchor + Vector3.forward * midMeters);
+        var j = _intakeConfigurableJoint;
+        // The slide is the joint's Z axis (axis x secondaryAxis, tilted 8 deg up toward the back). Distances are inches
+        // of the arm's localPosition.z (what GenericJoint reads), measured from the prefab pose at intakePrefabDistance.
+        Vector3 slide = Vector3.Cross(j.axis, j.secondaryAxis).normalized;
+        float zPerSlide = (j.transform.localRotation * slide).z;
+        if (Mathf.Abs(zPerSlide) < 0.1f) zPerSlide = 1f;
+        float midMeters = (0.5f * (intakeDeployedDistance + intakeStowedDistance) - intakePrefabDistance) * 0.0254f / zPerSlide;
+        float halfSpan = 0.5f * Mathf.Abs(intakeDeployedDistance - intakeStowedDistance) * 0.0254f / Mathf.Abs(zPerSlide);
+        Vector3 midWorld = j.transform.TransformPoint(j.anchor + slide * midMeters);
         _intakeConfigurableJoint.autoConfigureConnectedAnchor = false;
         _intakeConfigurableJoint.connectedAnchor = _intakeConfigurableJoint.connectedBody != null
             ? _intakeConfigurableJoint.connectedBody.transform.InverseTransformPoint(midWorld)
             : midWorld;
         _intakeConfigurableJoint.linearLimit = new SoftJointLimit { limit = halfSpan };
         _intakeConfigurableJoint.zMotion = ConfigurableJointMotion.Limited;
+    }
+
+    // The ramp hinge's spring target and limits are relative to the prefab pose (ramp folded, intake stowed). A freshly
+    // spawned hinge read about 14 deg past that pose, beyond its own fold limit, which pinned the ramp against the chassis
+    // and stalled the intake. Re-attaching it makes the pose it spawned in read 0.
+    private void ZeroRampHinge()
+    {
+        if (intakeRampPivot == null || !intakeRampPivot.TryGetComponent(out HingeJoint hinge) || hinge.connectedBody == null) return;
+        var body = hinge.connectedBody;
+        hinge.connectedBody = null;
+        hinge.connectedBody = body;
     }
 
     private void IgnoreSelfCollisions()
@@ -278,6 +310,9 @@ public class Obsidian : RebuiltTurretRobot
                     // The sprung ramp ignores the intake arm it hangs from and any rampIgnoreParts; it still rests on
                     // and gets folded by the chassis (bumper) as the intake stows.
                     bool passThrough = intake != null && b.transform.IsChildOf(intake);
+                // roller cores too: with the intake stowed 12" the folded ramp arms sit on Spindexer Roller (8)'s core,
+                // which wedged the ramp and stopped the intake deploying
+                if (!passThrough && b.GetComponentInParent<InteractionRoller>() != null) passThrough = true;
                     if (!passThrough && rampIgnoreParts != null)
                         foreach (var ign in rampIgnoreParts)
                             if (ign != null && b.transform.IsChildOf(ign)) { passThrough = true; break; }
@@ -326,7 +361,7 @@ public class Obsidian : RebuiltTurretRobot
     private void IntakeArm()
     {
         if (IntakeAction) _intakeDeployed = true;
-        if (StowAction || RobotSpecial) _intakeDeployed = false;
+        if (StowAction || RobotSpecial2) _intakeDeployed = false;
                bool shoot = ShootHeld;
         if (shoot && !_wasShooting) _shootStart = Time.time;
         _wasShooting = shoot;
@@ -362,7 +397,7 @@ public class Obsidian : RebuiltTurretRobot
 
     private void Climber()
     {
-        if (DpadUp.WasTriggered() && BaseGameManager.Instance.RobotState != RobotState.Disabled)
+        if (ClimbAction.WasTriggered() && BaseGameManager.Instance.RobotState != RobotState.Disabled)
         {
             _deployClimb = !_deployClimb;
         }
@@ -374,7 +409,8 @@ public class Obsidian : RebuiltTurretRobot
     {
         if (turret != null) turret.Align();
         if (hoodJoint != null) hoodJoint.SetTargetAngle(_hoodTarget).withAxis(JointAxis.X).useAutomaticStartingOffset();
-        if (intakeJoint != null) intakeJoint.SetLinearTarget(_intakeTarget).withAxis(JointAxis.Z).useAutomaticStartingOffset();
+        // the prefab pose reads as 0 and sits at intakePrefabDistance (stowed), so the target is relative to it
+        if (intakeJoint != null) intakeJoint.SetLinearTarget(_intakeTarget - intakePrefabDistance).withAxis(JointAxis.Z).useAutomaticStartingOffset();
         if (_intakeConfigurableJoint != null && intakeMaxForce > 0f &&
             BaseGameManager.Instance != null && BaseGameManager.Instance.RobotState == RobotState.Enabled)
         {
@@ -475,7 +511,9 @@ public class Obsidian : RebuiltTurretRobot
 
     protected override void Intaking()
     {
-        HoldFeeders();
+        // outtake wins over intake
+        if (OuttakeHeld) Outtake();
+        else HoldFeeders();
         if (shooterWheels != null) shooterWheels.SetRpm(0f);
         _hoodTarget = hoodStowAngle;
     }
@@ -489,7 +527,7 @@ public class Obsidian : RebuiltTurretRobot
     {
         if (intakeRollers != null)
         {
-            if (OuttakeIntakeHeld) intakeRollers.FlipRpm();
+            if (OuttakeHeld) intakeRollers.FlipRpm();
             else if (_agitating) intakeRollers.DivideSpeed(agitateRollerDivider);
             else intakeRollers.Stop();
         }
@@ -503,14 +541,26 @@ public class Obsidian : RebuiltTurretRobot
 
     protected override void Idling()
     {
-        if (intakeRollers != null)
+        if (OuttakeHeld) Outtake();
+        else
         {
-            if (OuttakeIntakeHeld) intakeRollers.FlipRpm();
-            else intakeRollers.Stop();
+            if (intakeRollers != null) intakeRollers.Stop();
+            HoldFeeders();
         }
-        HoldFeeders();
         if (shooterWheels != null) shooterWheels.SetRpm(0f);
         _hoodTarget = hoodStowAngle;
+    }
+
+    /// <summary>Outtake while not shooting: the intake rollers and the whole spindexer (the hopper infeed roller
+    /// included) run backward at their Inspector rpm, so fuel goes out the front. The kicker stays stopped. While
+    /// shooting, only the intake rollers reverse (Shooting()) and the spindexer keeps feeding the shooter.</summary>
+    private void Outtake()
+    {
+        _fuelStaged = false;
+        if (kickerRollers != null) kickerRollers.Stop();
+        if (intakeRollers != null) intakeRollers.FlipRpm();
+        if (hopperInfeedRoller != null) hopperInfeedRoller.FlipRpm();
+        if (spindexerRollers != null) spindexerRollers.FlipRpm();
     }
 
     protected override bool Aligned()
@@ -550,13 +600,7 @@ public class Obsidian : RebuiltTurretRobot
     private void WatchForJam()
     {
         if (!antiJam || !_feeding) { _jamSensorSince = -1f; return; }
-        if (_gamePieceMask == 0) _gamePieceMask = LayerMask.GetMask("GamePiece1", "GamePiece2", "GamePieceAlt");
-        int n = Physics.OverlapSphereNonAlloc(transform.TransformPoint(jamSensorLocal), jamSensorRadius, _jamSensorHits,
-                                              _gamePieceMask == 0 ? ~0 : _gamePieceMask, QueryTriggerInteraction.Ignore);
-        bool blocked = false;
-        for (int i = 0; i < n && !blocked; i++)
-            blocked = _jamSensorHits[i].attachedRigidbody != null && !_jamSensorHits[i].transform.IsChildOf(transform);
-        if (!blocked) { _jamSensorSince = -1f; return; }
+        if (!FuelAt(jamSensorLocal, jamSensorRadius)) { _jamSensorSince = -1f; return; }
         if (_jamSensorSince < 0f) _jamSensorSince = Time.time;
         else if (Time.time - _jamSensorSince >= jamDetectSeconds)
         {
@@ -575,12 +619,28 @@ public class Obsidian : RebuiltTurretRobot
         if (spindexerRollers != null) spindexerRollers.OverrideRpm(spindexerReverseRpm);
     }
 
+    /// <summary>A beam break: true when a loose fuel (not part of the robot) overlaps the robot-local point.</summary>
+    private bool FuelAt(Vector3 local, float radius)
+    {
+        if (_gamePieceMask == 0) _gamePieceMask = LayerMask.GetMask("GamePiece1", "GamePiece2", "GamePieceAlt");
+        int n = Physics.OverlapSphereNonAlloc(transform.TransformPoint(local), radius, _jamSensorHits,
+                                              _gamePieceMask == 0 ? ~0 : _gamePieceMask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++)
+            if (_jamSensorHits[i].attachedRigidbody != null && !_jamSensorHits[i].transform.IsChildOf(transform))
+                return true;
+        return false;
+    }
+
     private void HoldFeeders()
     {
         if (kickerRollers != null) kickerRollers.Stop();
         // Overrides are first come, first served each step, so the infeed roller is set first and the group's
-        // reverse below leaves it alone.
+        // override below leaves it alone (RollerGroup.Stop() would not, so the group is stopped with OverrideRpm(0)).
         if (hopperInfeedRoller != null) hopperInfeedRoller.OverrideRpm(hopperInfeedHoldRpm);
-        if (spindexerRollers != null) spindexerRollers.OverrideRpm(spindexerReverseRpm);
+        _fuelStaged = stageFuel && FuelAt(stageSensorLocal, stageSensorRadius);
+        if (spindexerRollers == null) return;
+        if (!stageFuel) spindexerRollers.OverrideRpm(spindexerReverseRpm);
+        else if (_fuelStaged) spindexerRollers.OverrideRpm(0f);
+        // otherwise no override: the spindexer runs at its Inspector rpm and brings the next fuel up to the kicker
     }
 }
