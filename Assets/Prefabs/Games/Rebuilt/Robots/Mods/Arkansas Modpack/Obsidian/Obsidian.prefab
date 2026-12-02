@@ -65049,15 +65049,22 @@ MonoBehaviour:
     position: {x: 0, y: 0}
     rotation: 0
   bumpers:
-    bumperMeshes: []
+    bumperMeshes:
+    - {fileID: 841558477997015657}
+    - {fileID: 2954635970808282576}
+    - {fileID: 4396559663581481189}
+    - {fileID: 3343726861658991259}
+    - {fileID: 7309496469638821959}
+    - {fileID: 7242341604220731744}
     materialIndex: 0
-    blueBumperMaterial: {fileID: 0}
-    redBumperMaterial: {fileID: 0}
+    blueBumperMaterial: {fileID: 2100000, guid: 339858c0f551322428e19e88715e1fb1,
+      type: 2}
+    redBumperMaterial: {fileID: 2100000, guid: 8891c8be8334c264dbe596d910db7283, type: 2}
     Vanity:
-      AllowVanity: 0
-      VanityType: 0
+      AllowVanity: 1
+      VanityType: 1
       VanityColor: {r: 0, g: 0, b: 0, a: 0}
-      VanityMaterial: {fileID: 0}
+      VanityMaterial: {fileID: 2100000, guid: db98663a4e3001a469feadfbf1145bf0, type: 2}
       DisableOnVanity: []
       EnableOnVanity: []
   RSLSettings:

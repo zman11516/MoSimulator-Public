@@ -57905,7 +57905,13 @@ MonoBehaviour:
     kD: 1
     Max: 0
     Isaturation: 0
-  bumperMeshes: []
+  bumperMeshes:
+  - {fileID: 4884949123538462681}
+  - {fileID: 7071154103525159539}
+  - {fileID: 7481486107348265501}
+  - {fileID: 6577880227754791477}
+  - {fileID: 3707854544431296349}
+  - {fileID: 787181059182669484}
   materialIndex: 0
 --- !u!4 &8841021038054521294 stripped
 Transform:
