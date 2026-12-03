@@ -1,0 +1,394 @@
+using System;
+using System.IO;
+using System.Text;
+using MoSim.Showcase;
+using UnityEditor;
+using UnityEditor.Recorder;
+using UnityEditor.Recorder.Encoder;
+using UnityEditor.Recorder.Input;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace MoSim.EditorTools
+{
+    [InitializeOnLoad]
+    public static class ArkansasShowcaseRecorder
+    {
+        private const string PendingKey = "MoSim.ArkansasShowcase.Pending";
+        private const string RebuiltScenePath = "Assets/Scenes/Rebuilt/Rebuilt.unity";
+        private const string ModDir = "Assets/Prefabs/Games/Rebuilt/Robots/Mods/Arkansas Modpack/";
+        private const string ObsidianPrefabPath = ModDir + "Obsidian/Obsidian.prefab";
+        private const string BombSquadPrefabPath = ModDir + "BombSquad/BombSquad.prefab";
+        private const string BreakawayPrefabPath = ModDir + "Breakaway/Breakaway.prefab";
+        private const string FuelPrefabPath = "Assets/Prefabs/Games/Rebuilt/Fuel.prefab";
+        private const string FontPath = "Assets/Imports/UI/Fonts/Kardust TS Condensed Bold Italic SDF.asset";
+        private const string LogoPath = "Assets/Imports/UI/Images/MoSimulatorLogo.png";
+        // The edit is cut to this track's beat grid (90 BPM, drop at 10.07s). Set to false to record without music.
+        private const bool IncludeMusic = true;
+        private const string MusicPath = "Assets/Universe Sounds Free Pack/Music/Battle Music.mp3";
+        // Drop a song (mp3/wav/ogg) into this folder and it is used instead of Battle Music.
+        private const string CustomMusicFolder = "Assets/Showcase/Music";
+
+        private static AudioClip LoadMusic()
+        {
+            if (AssetDatabase.IsValidFolder(CustomMusicFolder))
+            {
+                foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { CustomMusicFolder }))
+                {
+                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(guid));
+                    if (clip != null)
+                    {
+                        Debug.Log($"[ArkansasShowcase] Music: {AssetDatabase.GetAssetPath(clip)}");
+                        return clip;
+                    }
+                }
+            }
+            return AssetDatabase.LoadAssetAtPath<AudioClip>(MusicPath);
+        }
+
+        private static bool _active;
+        private static bool _recordingStarted;
+        private static ArkansasShowcaseDirector _director;
+        private static RecorderController _recorder;
+        private static string _outputFileBase;
+
+        static ArkansasShowcaseRecorder()
+        {
+            EditorApplication.playModeStateChanged += OnPlayModeChanged;
+            EditorApplication.update += OnUpdate;
+        }
+
+        [MenuItem("Tools/Modding/Arkansas/Record Showcase Clip")]
+        public static void RunMenu() => Run();
+
+        public static string Run()
+        {
+            if (EditorApplication.isPlaying)
+                return "Already in Play Mode; stop Play Mode first.";
+
+            var activeScene = SceneManager.GetActiveScene();
+            if (activeScene.path != RebuiltScenePath)
+            {
+                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                    return "Cancelled by user.";
+                EditorSceneManager.OpenScene(RebuiltScenePath);
+            }
+
+            SessionState.SetBool(PendingKey, true);
+            EditorApplication.delayCall += () => { EditorApplication.isPlaying = true; };
+            return "Starting Rebuilt showcase & recording...";
+        }
+
+        public static string Status()
+        {
+            if (!EditorApplication.isPlaying)
+                return $"Not playing. Last output: {_outputFileBase}.mp4";
+            if (!_active || _director == null)
+                return "Playing, showcase not active.";
+            return $"Playing: ready={_director.IsReady} recording={_recordingStarted} elapsed={_director.Elapsed:F1}s/{_director.DurationSeconds:F1}s finished={_director.IsFinished}";
+        }
+
+        private static void OnPlayModeChanged(PlayModeStateChange state)
+        {
+            if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(PendingKey, false))
+            {
+                SessionState.SetBool(PendingKey, false);
+                BeginShowcase();
+            }
+            else if (state == PlayModeStateChange.ExitingPlayMode)
+            {
+                CleanupRecorder();
+                _active = false;
+                _recordingStarted = false;
+                _director = null;
+            }
+        }
+
+        private static void BeginShowcase()
+        {
+            var go = new GameObject("ArkansasShowcaseDirector");
+            _director = go.AddComponent<ArkansasShowcaseDirector>();
+            _director.ObsidianPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ObsidianPrefabPath);
+            _director.BombSquadPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BombSquadPrefabPath);
+            _director.BreakawayPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BreakawayPrefabPath);
+            _director.FuelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FuelPrefabPath);
+            _director.Font = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(FontPath);
+            _director.LogoSprite = AssetDatabase.LoadAssetAtPath<Sprite>(LogoPath);
+            if (IncludeMusic) _director.Music = LoadMusic();
+            _active = true;
+            _recordingStarted = false;
+        }
+
+        private static void OnUpdate()
+        {
+            if (!_active || !EditorApplication.isPlaying || _director == null) return;
+
+            if (!_recordingStarted && _director.IsReady)
+            {
+                StartRecorder();
+                _recordingStarted = true;
+                _director.RecorderStarted = true;
+            }
+            else if (_recordingStarted && _director.IsFinished)
+            {
+                CleanupRecorder();
+                _active = false;
+                _recordingStarted = false;
+                Debug.Log($"[ArkansasShowcase] Recording complete: {_outputFileBase}.mp4");
+                EditorApplication.isPlaying = false;
+            }
+        }
+
+        private static void StartRecorder()
+        {
+            var projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            var recordingsDir = Path.Combine(projectRoot, "Recordings");
+            Directory.CreateDirectory(recordingsDir);
+            _outputFileBase = Path.Combine(recordingsDir, "ArkansasReveal");
+
+            var controllerSettings = ScriptableObject.CreateInstance<RecorderControllerSettings>();
+            var movieSettings = ScriptableObject.CreateInstance<MovieRecorderSettings>();
+            movieSettings.name = "ArkansasShowcaseMovie";
+            movieSettings.Enabled = true;
+            movieSettings.EncoderSettings = new CoreEncoderSettings
+            {
+                Codec = CoreEncoderSettings.OutputCodec.MP4,
+                EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.Custom,
+                TargetBitRate = 40f // Mbps; the default "High" smears fast fuel and DoF bokeh
+            };
+            movieSettings.CaptureAudio = true;
+            movieSettings.ImageInputSettings = new GameViewInputSettings
+            {
+                OutputWidth = 1920,
+                OutputHeight = 1080
+            };
+            movieSettings.OutputFile = _outputFileBase;
+
+            controllerSettings.AddRecorderSettings(movieSettings);
+            controllerSettings.SetRecordModeToManual();
+            controllerSettings.FrameRate = 60f;
+            controllerSettings.FrameRatePlayback = FrameRatePlayback.Constant;
+
+            _recorder = new RecorderController(controllerSettings);
+            _recorder.PrepareRecording();
+            _recorder.StartRecording();
+            Debug.Log($"[ArkansasShowcase] Recording started -> {_outputFileBase}.mp4");
+        }
+
+        private static void CleanupRecorder()
+        {
+            if (_recorder != null)
+            {
+                try
+                {
+                    if (_recorder.IsRecording())
+                        _recorder.StopRecording();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning($"[ArkansasShowcase] StopRecording warning: {e.Message}");
+                }
+                _recorder = null;
+            }
+        }
+
+        public static string InspectField()
+        {
+            var sb = new StringBuilder();
+            var tower = GameObject.Find("RebuiltField/BlueElements/BlueTower");
+            if (tower)
+            {
+                sb.AppendLine($"BlueTower pos={tower.transform.position} rot={tower.transform.eulerAngles}");
+                foreach (var c in tower.GetComponentsInChildren<BoxCollider>(true))
+                {
+                    if (c.isTrigger || c.name.Contains("Zone") || c.name.Contains("Climb") || c.name.Contains("Rung"))
+                        sb.AppendLine($"  TowerCol '{c.name}' center={c.bounds.center} size={c.bounds.size} trigger={c.isTrigger}");
+                }
+            }
+
+            var hub = GameObject.Find("RebuiltField/BlueElements/BlueHub");
+            if (hub) sb.AppendLine($"BlueHub pos={hub.transform.position}");
+
+            var rsc = UnityEngine.Object.FindFirstObjectByType<GameSystems.Management.RobotSpawnController>();
+            if (rsc != null)
+            {
+                var field = typeof(GameSystems.Management.RobotSpawnController).GetField("blueSpawnPoints",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var pts = field?.GetValue(rsc) as Transform[];
+                if (pts != null)
+                {
+                    for (int i = 0; i < pts.Length; i++)
+                        if (pts[i]) sb.AppendLine($"blueSpawnPoints[{i}] pos={pts[i].position} rot={pts[i].eulerAngles}");
+                }
+            }
+
+            return sb.ToString();
+        }
+
+        public static string InspectClimb()
+        {
+            var sb = new StringBuilder();
+            var tower = GameObject.Find("RebuiltField/BlueElements/BlueTower");
+            if (tower)
+            {
+                foreach (var c in tower.GetComponentsInChildren<Collider>(true))
+                {
+                    if (c.bounds.center.y > 0.2f && c.bounds.center.y < 1.5f)
+                        sb.AppendLine($"Tower '{c.name}' min={c.bounds.min} max={c.bounds.max} center={c.bounds.center} trigger={c.isTrigger}");
+                }
+            }
+
+            var obsPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ObsidianPrefabPath);
+            if (obsPrefab)
+            {
+                var obs = obsPrefab.GetComponent<Obsidian>();
+                var climbField = typeof(Obsidian).GetField("climberJoint",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var cj = climbField?.GetValue(obs) as Component;
+                if (cj != null)
+                {
+                    sb.AppendLine($"Obsidian climber root localPos={obsPrefab.transform.InverseTransformPoint(cj.transform.position)}");
+                    foreach (var c in cj.GetComponentsInChildren<Collider>(true))
+                    {
+                        Vector3 lmin = obsPrefab.transform.InverseTransformPoint(c.bounds.min);
+                        Vector3 lmax = obsPrefab.transform.InverseTransformPoint(c.bounds.max);
+                        sb.AppendLine($"  ClimberCol '{c.name}' localCenter={obsPrefab.transform.InverseTransformPoint(c.bounds.center)} localMin={lmin} localMax={lmax}");
+                    }
+                }
+            }
+            return sb.ToString();
+        }
+
+        public static string InspectShowcaseGeometry()
+        {
+            var sb = new StringBuilder();
+
+            void DumpBounds(string label, GameObject go)
+            {
+                if (go == null) { sb.AppendLine($"{label}: NOT FOUND"); return; }
+                var cols = go.GetComponentsInChildren<Collider>(true);
+                if (cols.Length == 0) { sb.AppendLine($"{label}: no colliders, pos={go.transform.position}"); return; }
+                Bounds b = cols[0].bounds;
+                for (int i = 1; i < cols.Length; i++) b.Encapsulate(cols[i].bounds);
+                sb.AppendLine($"{label}: min={b.min} max={b.max} center={b.center} size={b.size}");
+            }
+
+            DumpBounds("BlueHub", GameObject.Find("RebuiltField/BlueElements/BlueHub"));
+            var blueBumpParent = GameObject.Find("RebuiltField/BlueElements/BlueBump");
+            if (blueBumpParent != null)
+            {
+                foreach (var c in blueBumpParent.GetComponentsInChildren<Collider>(true))
+                {
+                    if (c.bounds.size.x > 0.05f || c.bounds.size.z > 0.05f)
+                        sb.AppendLine($"  BlueBumpCol '{c.name}' min={c.bounds.min} max={c.bounds.max} trigger={c.isTrigger}");
+                }
+            }
+
+            var fuel = UnityEngine.Object.FindObjectsByType<Games.Rebuilt.GamePieceSystem.RebuiltGamePieceController>(FindObjectsSortMode.None);
+            Bounds fuelB = default;
+            int neutralCount = 0;
+            foreach (var f in fuel)
+            {
+                Vector3 p = f.transform.position;
+                if (Mathf.Abs(p.x) < 3.0f)
+                {
+                    if (neutralCount == 0) fuelB = new Bounds(p, Vector3.zero);
+                    else fuelB.Encapsulate(p);
+                    neutralCount++;
+                }
+            }
+            sb.AppendLine($"NeutralFuel count={neutralCount} min={fuelB.min} max={fuelB.max} center={fuelB.center}");
+
+            return sb.ToString();
+        }
+
+        public static string InspectRobotBounds()
+        {
+            var sb = new StringBuilder();
+            void DumpLocalBounds(string label, Transform root, Transform target)
+            {
+                if (target == null) { sb.AppendLine($"  {label}: null"); return; }
+                var cols = target.GetComponentsInChildren<Collider>(true);
+                if (cols.Length == 0) { sb.AppendLine($"  {label}: no colliders"); return; }
+                bool any = false;
+                Vector3 lmin = Vector3.zero, lmax = Vector3.zero;
+                foreach (var c in cols)
+                {
+                    if (c.isTrigger || !c.enabled) continue;
+                    var b = c.bounds;
+                    Vector3[] pts =
+                    {
+                        new Vector3(b.min.x, b.min.y, b.min.z), new Vector3(b.max.x, b.min.y, b.min.z),
+                        new Vector3(b.min.x, b.max.y, b.min.z), new Vector3(b.max.x, b.max.y, b.min.z),
+                        new Vector3(b.min.x, b.min.y, b.max.z), new Vector3(b.max.x, b.min.y, b.max.z),
+                        new Vector3(b.min.x, b.max.y, b.max.z), new Vector3(b.max.x, b.max.y, b.max.z),
+                    };
+                    foreach (var p in pts)
+                    {
+                        Vector3 lp = root.InverseTransformPoint(p);
+                        if (!any) { lmin = lmax = lp; any = true; }
+                        else { lmin = Vector3.Min(lmin, lp); lmax = Vector3.Max(lmax, lp); }
+                    }
+                }
+                sb.AppendLine(any ? $"  {label}: localMin={lmin:F3} localMax={lmax:F3}" : $"  {label}: no enabled non-trigger colliders");
+            }
+
+            void DumpField(string label, UnityEngine.Object script, string fieldName, Transform root)
+            {
+                if (script == null) return;
+                var f = script.GetType().GetField(fieldName, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+                var comp = f?.GetValue(script) as Component;
+                DumpLocalBounds(label, root, comp?.transform);
+            }
+
+            var obs = AssetDatabase.LoadAssetAtPath<GameObject>(ObsidianPrefabPath);
+            if (obs != null)
+            {
+                sb.AppendLine("=== OBSIDIAN (5454) ===");
+                DumpLocalBounds("All", obs.transform, obs.transform);
+                var s = obs.GetComponent<Obsidian>();
+                DumpField("turret", s, "turret", obs.transform);
+                DumpField("spindexerRollers", s, "spindexerRollers", obs.transform);
+                DumpField("intakeJoint", s, "intakeJoint", obs.transform);
+                DumpField("climberJoint", s, "climberJoint", obs.transform);
+                var cf = typeof(Obsidian).GetField("climberJoint", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var cj = cf?.GetValue(s) as Component;
+                if (cj != null)
+                {
+                    foreach (var c in cj.GetComponentsInChildren<Collider>(true))
+                    {
+                        var b = c.bounds;
+                        Vector3 lmin = obs.transform.InverseTransformPoint(b.min);
+                        Vector3 lmax = obs.transform.InverseTransformPoint(b.max);
+                        sb.AppendLine($"    ClimbCol '{c.name}': min={lmin:F3} max={lmax:F3}");
+                    }
+                }
+            }
+
+            var bs = AssetDatabase.LoadAssetAtPath<GameObject>(BombSquadPrefabPath);
+            if (bs != null)
+            {
+                sb.AppendLine("=== BOMBSQUAD (16) ===");
+                DumpLocalBounds("All", bs.transform, bs.transform);
+                var s = bs.GetComponent<BombSquad>();
+                DumpField("rollerBed", s, "rollerBed", bs.transform);
+                DumpField("kicker", s, "kicker", bs.transform);
+                DumpField("intakeJoint", s, "intakeJoint", bs.transform);
+            }
+
+            var br = AssetDatabase.LoadAssetAtPath<GameObject>(BreakawayPrefabPath);
+            if (br != null)
+            {
+                sb.AppendLine("=== BREAKAWAY (3937) ===");
+                DumpLocalBounds("All", br.transform, br.transform);
+                var s = br.GetComponent<Breakaway>();
+                DumpField("turret", s, "turret", br.transform);
+                DumpField("hopperRollers", s, "hopperRollers", br.transform);
+                DumpField("intakeJoint", s, "intakeJoint", br.transform);
+            }
+
+            return sb.ToString();
+        }
+    }
+}
