@@ -31,8 +31,8 @@ namespace MoSim.Showcase
     ///
     /// Simulation and edit run on separate clocks: shots are timed in edit seconds (what the viewer sees),
     /// robots in game seconds, so slow-motion (Time.timeScale &lt; 1) never shifts a cut off the beat.
-    /// Robots that need loaded hoppers are spawned a second before their first shot, off camera, so the
-    /// fuel has settled before anyone sees it.
+    /// Robots that score open their shot with a full hopper: each is spawned and loaded a few seconds earlier,
+    /// hidden in the red alliance zone, then moved with its fuel to its spot on the cut (see Stage / Deploy).
     /// </summary>
     public class ArkansasShowcaseDirector : MonoBehaviour
     {
@@ -44,6 +44,10 @@ namespace MoSim.Showcase
         public Sprite LogoSprite;
         public AudioClip Music;
         public float MusicVolume = 0.85f;
+
+        /// <summary>Which edit to play: each is cut to its own track.</summary>
+        public enum Soundtrack { ThisIsNew, VivaldiWinter }
+        public Soundtrack Track = Soundtrack.ThisIsNew;
 
         /// <summary>When true, the timeline holds on its first (black) frame until <see cref="RecorderStarted"/> is set.</summary>
         public bool WaitForRecorder = true;
@@ -60,7 +64,7 @@ namespace MoSim.Showcase
         private const float BeatLen = 60f / Bpm;
         private const float FirstBeat = 0.057f;
         private const float MusicStart = 0f;      // the song plays from its start
-        private const float TotalDuration = 53.06f;
+        private float TotalDuration = 53.06f;
 
         private static float B(float beat) => FirstBeat + beat * BeatLen;
 
@@ -68,9 +72,9 @@ namespace MoSim.Showcase
         {
             Presents, ColdDolly, ColdPush, Title,
             HeroObsidian, IntakeObsidian, ClimbObsidian,
-            HeroBomb, IntakeBomb,
-            HeroBreakaway, TrenchBreakaway, ScorePass,
-            FinaleBehind, FinaleSlow, FinaleCrane,
+            HeroBomb, IntakeBomb, SoloBomb,
+            HeroBreakaway, TrenchBreakaway, SoloBreakaway, ScorePass,
+            FinaleBehind, Indexer, FinaleCrane,
         }
 
         private struct Shot
@@ -81,27 +85,88 @@ namespace MoSim.Showcase
             public float Length => End - Start;
         }
 
-        private static readonly Shot[] Shots =
+        private Shot[] Shots = ThisIsNewShots;
+
+        private static readonly Shot[] ThisIsNewShots =
         {
             new Shot { Id = ShotId.Presents,        Start = 0f,     End = B(1) },
             new Shot { Id = ShotId.ColdDolly,       Start = B(1),   End = B(3.5f) },
             new Shot { Id = ShotId.ColdPush,        Start = B(3.5f), End = B(5) },
             new Shot { Id = ShotId.Title,           Start = B(5),   End = B(8) },     // title on the intro's last bars
-            new Shot { Id = ShotId.HeroObsidian,    Start = B(8),   End = B(12) },    // the drop: song 6.06s
-            new Shot { Id = ShotId.IntakeObsidian,  Start = B(12),  End = B(16) },
-            new Shot { Id = ShotId.ClimbObsidian,   Start = B(16),  End = B(24) },
-            new Shot { Id = ShotId.HeroBomb,        Start = B(24),  End = B(28) },
-            new Shot { Id = ShotId.IntakeBomb,      Start = B(28),  End = B(32) },
-            new Shot { Id = ShotId.HeroBreakaway,   Start = B(32),  End = B(36) },
-            new Shot { Id = ShotId.TrenchBreakaway, Start = B(36),  End = B(40) },    // the dip before the chorus
-            new Shot { Id = ShotId.ScorePass,       Start = B(40),  End = B(46) },    // chorus hit: song 30.06s
-            new Shot { Id = ShotId.FinaleBehind,    Start = B(46),  End = B(50) },
-            new Shot { Id = ShotId.FinaleSlow,      Start = B(50),  End = B(54) },
-            new Shot { Id = ShotId.FinaleCrane,     Start = B(54),  End = TotalDuration },
+            new Shot { Id = ShotId.HeroObsidian,    Start = B(8),   End = B(11) },    // the drop: song 6.06s
+            new Shot { Id = ShotId.IntakeObsidian,  Start = B(11),  End = B(14) },
+            new Shot { Id = ShotId.ClimbObsidian,   Start = B(14),  End = B(23) },    // scores its hopper, then climbs
+            new Shot { Id = ShotId.HeroBomb,        Start = B(23),  End = B(25.5f) },
+            new Shot { Id = ShotId.IntakeBomb,      Start = B(25.5f), End = B(28.5f) },
+            new Shot { Id = ShotId.SoloBomb,        Start = B(28.5f), End = B(31.5f) },
+            new Shot { Id = ShotId.HeroBreakaway,   Start = B(31.5f), End = B(34) },
+            new Shot { Id = ShotId.TrenchBreakaway, Start = B(34),  End = B(37) },    // the dip before the chorus
+            new Shot { Id = ShotId.SoloBreakaway,   Start = B(37),  End = B(40) },
+            new Shot { Id = ShotId.ScorePass,       Start = B(40),  End = B(46) },    // chorus hit: song 30.06s ("yeah yeah")
+            new Shot { Id = ShotId.FinaleBehind,    Start = B(46),  End = B(50) },    // second "yeah yeah"
+            new Shot { Id = ShotId.Indexer,         Start = B(50),  End = B(54) },    // inside 3937's hopper, slow motion
+            new Shot { Id = ShotId.FinaleCrane,     Start = B(54),  End = 53.06f },
         };
 
-        private static readonly float EndCardStart = B(62);   // 46.56s, on the verse
-        private const float FinalFadeStart = TotalDuration - 1.0f;
+        // ---- Vivaldi, "Winter" I (guitar version), from its start. Every cut sits on a measured note attack: the
+        // first note (0.86), the two loud hits (6.11, 14.69), and through the loud parts the first beat of a bar,
+        // which the recording marks every 1.667s (27.19, 28.86, 30.53 ... 42.20, 43.86, 45.53, 48.87). The big
+        // section arrives on its loudest accent (27.19), the score + pass on the run of accents after the breath
+        // (37.18), and the end card on the strongest accent of the closing run (54.90); it ends on 61.57.
+        private static readonly Shot[] VivaldiShots =
+        {
+            new Shot { Id = ShotId.Presents,        Start = 0f,     End = 0.86f },    // first note
+            new Shot { Id = ShotId.ColdDolly,       Start = 0.86f,  End = 2.79f },
+            new Shot { Id = ShotId.ColdPush,        Start = 2.79f,  End = 3.94f },
+            new Shot { Id = ShotId.Title,           Start = 3.94f,  End = 6.11f },
+            new Shot { Id = ShotId.HeroObsidian,    Start = 6.11f,  End = 9.33f },    // first hit; the quiet returns at 9.33
+            new Shot { Id = ShotId.IntakeObsidian,  Start = 9.33f,  End = 12.62f },
+            new Shot { Id = ShotId.ClimbObsidian,   Start = 12.62f, End = 19.49f },   // second hit (14.69) while it scores
+            new Shot { Id = ShotId.HeroBomb,        Start = 19.49f, End = 22.11f },
+            new Shot { Id = ShotId.IntakeBomb,      Start = 22.11f, End = 24.69f },
+            new Shot { Id = ShotId.SoloBomb,        Start = 24.69f, End = 27.19f },   // the crescendo's accents
+            new Shot { Id = ShotId.HeroBreakaway,   Start = 27.19f, End = 30.53f },   // the big section
+            new Shot { Id = ShotId.TrenchBreakaway, Start = 30.53f, End = 33.87f },
+            new Shot { Id = ShotId.SoloBreakaway,   Start = 33.87f, End = 37.18f },
+            new Shot { Id = ShotId.ScorePass,       Start = 37.18f, End = 42.20f },   // the accents after the breath
+            new Shot { Id = ShotId.FinaleBehind,    Start = 42.20f, End = 45.53f },
+            new Shot { Id = ShotId.Indexer,         Start = 45.53f, End = 48.87f },   // slow motion
+            new Shot { Id = ShotId.FinaleCrane,     Start = 48.87f, End = 61.57f },
+        };
+
+        // Cold-open marks (edit seconds): the drop, the title, the lineup's intakes, the fade-in.
+        private float _drop = B(8), _titleIn = B(5), _swell = B(6.5f), _fadeInEnd = B(3), _coldStart = B(1);
+
+        private void ApplyCut()
+        {
+            if (Track == Soundtrack.VivaldiWinter)
+            {
+                Shots = VivaldiShots;
+                TotalDuration = 61.57f;
+                EndCardStart = 54.90f;
+                _drop = 6.11f; _titleIn = 3.94f; _swell = 5.22f; _fadeInEnd = 2.79f; _coldStart = 0.86f;
+                YeahWords = new float[0][];
+                _flashes.Clear();
+                _flashes.Add((6.11f, 1.00f, 0.38f));    // first hit
+                _flashes.Add((14.69f, 0.35f, 0.25f));   // second hit
+                _flashes.Add((27.19f, 0.80f, 0.35f));   // the big section's loudest accent
+                _flashes.Add((37.79f, 0.55f, 0.28f));   // the strongest of the accents after the breath
+                _flashes.Add((EndCardStart, 0.45f, 0.30f));
+            }
+            else
+            {
+                _flashes.Clear();
+                _flashes.Add((B(8), 1.00f, 0.38f));     // the drop
+                _flashes.Add((B(23), 0.55f, 0.22f));
+                _flashes.Add((B(31.5f), 0.55f, 0.22f));
+                _flashes.Add((EndCardStart, 0.45f, 0.30f));
+            }
+            var last = Shots[Shots.Length - 1];
+            Shots[Shots.Length - 1] = new Shot { Id = last.Id, Start = last.Start, End = TotalDuration };
+        }
+
+        private float EndCardStart = B(62);   // 46.56s, on the verse
+        private float FinalFadeStart => TotalDuration - 1.0f;
 
         // Finale robots are loaded in waves of 8 fuel (FuelWaves waves, one every WaveInterval game seconds)
         // under the opening flash while the intake agitates them down, then start firing at ShootStart.
@@ -164,7 +229,7 @@ namespace MoSim.Showcase
 
         private enum Script
         {
-            Idle, Lineup, Hero, HeroClimbFlex, Drive, Climb, Finale, Pass
+            Idle, Lineup, Hero, HeroClimbFlex, Drive, Climb, Finale, Pass, Staged
         }
 
         // A driving robot follows waypoints at a steady cruise speed. It only slows for the last waypoint of a
@@ -207,11 +272,16 @@ namespace MoSim.Showcase
             public float NextWaveAt;
             public bool Shooter;
             public float ShootAt = ShootStart;
-            public Vector3 FeedLocal;
-            public float FeedInterval;
-            public float NextFeedAt;
+            public bool Guided;             // its shots get the hub arc (see the shot guide)
+            public bool Staged;             // loading off camera, hidden, for the shot StagedFor
+            public ShotId StagedFor;
+            public int StageSlot = -1;
             public DrivePlan Plan;
             public int PathIndex;
+            public float Stalled;
+            public bool Repress;            // release triggers/shoulders for a frame so held actions fire again
+            public bool Planted;            // kept flat and heavy: ploughs through loose fuel instead of riding up on it
+            public Rigidbody Body;
             public readonly List<GameObject> Fuel = new();
         }
 
@@ -247,6 +317,7 @@ namespace MoSim.Showcase
         private UniversalAdditionalCameraData _camData;
         private bool _camDataHadPost;
         private float _camOriginalFov;
+        private float _camOriginalNear;
         private bool _snapCamera;
         private Vector3 _camPos, _camPosVel, _look, _lookVel;
 
@@ -290,25 +361,22 @@ namespace MoSim.Showcase
         private Card _title;
         private TextMeshProUGUI _tiPresents, _tiMain, _tiSub;
 
+        // "yeah, yeah" in the song (vocal peaks): one word pops up on each
+        private float[][] YeahWords = { new[] { 29.50f, 29.88f }, new[] { 35.50f, 35.88f } };
+        private TextMeshProUGUI _yeah1, _yeah2;
+
         private Card _endCard;
         private Image _ecDim;
-        private TextMeshProUGUI _ecTitle, _ecTeams, _ecCta;
+        private TextMeshProUGUI _ecTitle, _ecCta;
 
-        private readonly List<(float at, float peak, float decay)> _flashes = new()
-        {
-            (B(8), 1.00f, 0.38f),   // the drop
-            (B(24), 0.55f, 0.22f),
-            (B(32), 0.55f, 0.22f),
-            (B(40), 1.00f, 0.45f),  // chorus: score + pass shot, hides its loading
-            (B(46), 1.00f, 0.45f),  // finale, also hides the hopper top-up
-            (EndCardStart, 0.45f, 0.30f),
-        };
+        private readonly List<(float at, float peak, float decay)> _flashes = new(); // set in ApplyCut
 
         // =====================================================================================
 
         private void Start()
         {
             _baseFixedDelta = Time.fixedDeltaTime;
+            ApplyCut();
             StartCoroutine(Run());
         }
 
@@ -369,6 +437,7 @@ namespace MoSim.Showcase
                 Elapsed += _editDt;
                 _gameClock += Time.deltaTime;
 
+                RunStaging();
                 UpdateShot();
                 RunPending();
                 UpdateTimeScale();
@@ -447,10 +516,9 @@ namespace MoSim.Showcase
                 case ShotId.ClimbObsidian:
                 {
                     DespawnAll();
-                    FindRung();
-                    var a = Spawn(Obsidian.Number, ObsidianPrefab, _climbStart, _climbYaw, Script.Climb);
+                    var a = Deploy(ShotId.ClimbObsidian, Obsidian.Number, Script.Climb);
+                    FullSpeedWhileShooting(a); // it backs in to the rung still firing
                     a.Plan = new DrivePlan { Path = new[] { _climbSpot }, Yaw = _climbYaw, Speed = 0.42f };
-                    a.PathIndex = 0;
                     break;
                 }
 
@@ -480,6 +548,11 @@ namespace MoSim.Showcase
                     break;
                 }
 
+                case ShotId.SoloBomb:
+                    DespawnAll();
+                    Deploy(ShotId.SoloBomb, BombSquad.Number, Script.Finale);
+                    break;
+
                 // ---- 3937 Breakaway
                 case ShotId.HeroBreakaway:
                     DespawnAll();
@@ -491,7 +564,7 @@ namespace MoSim.Showcase
                     // straight through the trench, then curving in toward the centre line, deep into the fuel
                     var f = FuelArea();
                     float e = f.extents.z;
-                    SpawnDriver(Breakaway.Number, BreakawayPrefab, new Vector3(4.95f, 0.02f, -3.40f), 270f, new DrivePlan
+                    SpawnDriver(Breakaway.Number, BreakawayPrefab, new Vector3(4.30f, 0.02f, -3.40f), 270f, new DrivePlan
                     {
                         Path = new[]
                         {
@@ -509,37 +582,57 @@ namespace MoSim.Showcase
                     break;
                 }
 
-                // ---- Finale: spawned on the cut, under a full white flash with time sped up so the
-                // second hopper wave lands and settles before the flash clears.
+                case ShotId.Indexer:
+                    SwapInFull(ShotId.Indexer, Breakaway.Number);
+                    break;
+                case ShotId.FinaleCrane:
+                    SwapInFull(ShotId.FinaleCrane, Obsidian.Number);
+                    SwapInFull(ShotId.FinaleCrane, BombSquad.Number);
+                    SwapInFull(ShotId.FinaleCrane, Breakaway.Number);
+                    break;
+
+                case ShotId.SoloBreakaway:
+                    DespawnAll();
+                    Deploy(ShotId.SoloBreakaway, Breakaway.Number, Script.Finale);
+                    break;
+
+                // ---- Finale: all three open with full hoppers (loaded off camera). 5454 and 3937 drive out to the
+                // corners of the alliance zone while shooting, turning half way round on the way, then park there
+                // and keep shooting (the turrets track); 16 holds the middle.
                 case ShotId.FinaleBehind:
                 {
                     DespawnAll();
                     ResetFieldFuel();
-                    var obs = Spawn(Obsidian.Number, ObsidianPrefab, new Vector3(5.35f, 0.02f, 1.45f), 270f, Script.Finale);
-                    Load(obs, ObsidianColumns, FuelWaves + 1);
-                    Load(Spawn(BombSquad.Number, BombSquadPrefab, new Vector3(5.85f, 0.02f, 0.00f), 90f, Script.Finale, keepPreloads: true), BombSquadColumns, FuelWaves);
-                    var brk = Spawn(Breakaway.Number, BreakawayPrefab, new Vector3(5.35f, 0.02f, -1.45f), 270f, Script.Finale, keepPreloads: true);
-                    Load(brk, BreakawayColumns, FuelWaves);
-                    // shooting on the move: slow strafes back and forth, outward and back, once the shooting starts
-                    // shooting on the move: once the shooting starts each spins while it drives out to a corner of
-                    // the alliance zone, then parks there facing the hub and keeps shooting (the turrets track)
-                    // one half turn (180 deg) spread over the drive, finished as it parks
-                    obs.Plan = new DrivePlan { Path = new[] { ParkSpot(new Vector3(7.25f, 0f, 3.25f)) }, Speed = 0.62f,
-                                               From = obs.Go.transform.position, Yaw = 270f, TurnBy = 180f };
-                    brk.Plan = new DrivePlan { Path = new[] { ParkSpot(new Vector3(7.25f, 0f, -3.25f)) }, Speed = 0.62f,
-                                               From = brk.Go.transform.position, Yaw = 270f, TurnBy = -180f };
+                    var obs = Deploy(ShotId.FinaleBehind, Obsidian.Number, Script.Finale);
+                    Deploy(ShotId.FinaleBehind, BombSquad.Number, Script.Finale);
+                    var brk = Deploy(ShotId.FinaleBehind, Breakaway.Number, Script.Finale);
+                    if (obs.Go != null)
+                        obs.Plan = new DrivePlan { Path = new[] { ParkSpot(new Vector3(7.25f, 0f, 3.25f)) }, Speed = 0.62f,
+                                                   From = obs.Go.transform.position, Yaw = 270f, TurnBy = 180f };
+                    if (brk.Go != null)
+                        brk.Plan = new DrivePlan { Path = new[] { ParkSpot(new Vector3(7.25f, 0f, -3.25f)) }, Speed = 0.62f,
+                                                   From = brk.Go.transform.position, Yaw = 270f, TurnBy = -180f };
                     break;
                 }
 
-                // ---- 5454 and 16 score while 3937 passes from the neutral zone (loaded under the flash)
+                // ---- 5454 and 16 score while 3937 roams the fuel passing to 5454, which roams where the passes land
                 case ShotId.ScorePass:
                 {
                     DespawnAll();
                     ResetFieldFuel();
-                    Load(Spawn(Obsidian.Number, ObsidianPrefab, new Vector3(5.35f, 0.02f, 1.35f), 270f, Script.Finale), ObsidianColumns, FuelWaves + 1);
-                    Load(Spawn(BombSquad.Number, BombSquadPrefab, new Vector3(5.85f, 0.02f, -0.15f), 90f, Script.Finale, keepPreloads: true), BombSquadColumns, FuelWaves);
-                    // outside the alliance zone the robot's own code switches to passing at the closest pass target
-                    Load(Spawn(Breakaway.Number, BreakawayPrefab, PassSpot, 270f, Script.Pass, keepPreloads: true), BreakawayColumns, FuelWaves + 1);
+                    var obs = Deploy(ShotId.ScorePass, Obsidian.Number, Script.Finale);
+                    obs.Plan = new DrivePlan { Path = CatchLoop(), Loop = true, Speed = 0.42f, FaceTravel = true, IntakeAlways = true };
+                    FullSpeedWhileShooting(obs);
+                    Deploy(ShotId.ScorePass, BombSquad.Number, Script.Finale);
+                    var brk = Deploy(ShotId.ScorePass, Breakaway.Number, Script.Pass);
+                    brk.Guided = false; // real passes
+                    brk.Planted = true; // its loop crosses the thick of the fuel, where it kept climbing onto clumps
+                    FullSpeedWhileShooting(brk);
+                    brk.Plan = new DrivePlan
+                    {
+                        Path = RoundLoop(new Vector3(0.10f, 0f, 1.30f), 0.55f, 0.55f, 10),
+                        Loop = true, Speed = 0.38f, FaceTravel = true, IntakeAlways = true,
+                    };
                     break;
                 }
             }
@@ -613,6 +706,331 @@ namespace MoSim.Showcase
             return corner;
         }
 
+        // ---------------------------------------------------------------- full hoppers, loaded off camera
+        // Every scoring shot opens on robots whose hoppers are already full. Each one is spawned StageLead edit
+        // seconds before its shot in the red alliance zone, hidden (renderers, lights and sounds off), and loaded
+        // there with the intake running. On the cut it is moved, with its fuel, to its spot and shown.
+
+        private const float StageLead = 2.6f;
+
+        private static readonly (ShotId shot, int team)[] LoadedShots =
+        {
+            (ShotId.ClimbObsidian, 5454),
+            (ShotId.SoloBomb, 16),
+            (ShotId.SoloBreakaway, 3937),
+            (ShotId.ScorePass, 5454), (ShotId.ScorePass, 16), (ShotId.ScorePass, 3937),
+            (ShotId.FinaleBehind, 5454), (ShotId.FinaleBehind, 16), (ShotId.FinaleBehind, 3937),
+            (ShotId.Indexer, 3937),   // a second, full 3937 swapped in on the cut into its hopper
+            // and full ones for all three on the cut to the crane: by then the finale hoppers are empty
+            (ShotId.FinaleCrane, 5454), (ShotId.FinaleCrane, 16), (ShotId.FinaleCrane, 3937),
+        };
+
+        // the crane's robots load while the indexer shot runs in slow motion, so they start earlier
+        private static float LeadFor(ShotId shot) => shot == ShotId.FinaleCrane ? 4.6f : StageLead;
+
+        private static readonly Vector3[] StageCandidates =
+        {
+            new Vector3(-5.90f, 0.02f, -2.70f), new Vector3(-5.90f, 0.02f, -1.20f), new Vector3(-5.90f, 0.02f, 1.40f),
+            new Vector3(-5.90f, 0.02f, 2.80f), new Vector3(-6.60f, 0.02f, -3.10f), new Vector3(-6.60f, 0.02f, 3.10f),
+        };
+
+        private readonly bool[] _stageSlotUsed = new bool[4];
+        private Vector3[] _stageSpots;
+        private readonly HashSet<int> _stageCuesDone = new();
+
+        private float ShotStart(ShotId id)
+        {
+            foreach (var sh in Shots) if (sh.Id == id) return sh.Start;
+            return float.PositiveInfinity;
+        }
+
+        private Vector3 StageSpot(int slot)
+        {
+            if (_stageSpots == null)
+            {
+                var spots = new List<Vector3>();
+                foreach (var c in StageCandidates)
+                {
+                    if (spots.Count == _stageSlotUsed.Length) break;
+                    var hits = Physics.OverlapBox(new Vector3(c.x, 0.35f, c.z), new Vector3(0.55f, 0.25f, 0.55f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+                    bool clear = true;
+                    foreach (var h in hits)
+                        if (h.attachedRigidbody == null || h.attachedRigidbody.isKinematic) { clear = false; break; }
+                    foreach (var f in _fuelSnapshots)
+                        if (clear && new Vector2(f.Pos.x - c.x, f.Pos.z - c.z).magnitude < 0.9f) clear = false;
+                    if (clear) spots.Add(c);
+                }
+                while (spots.Count < _stageSlotUsed.Length) spots.Add(StageCandidates[spots.Count]);
+                _stageSpots = spots.ToArray();
+                Debug.Log($"[ArkansasShowcase] Staging spots: {string.Join(", ", _stageSpots)}");
+            }
+            return _stageSpots[slot];
+        }
+
+        private void RunStaging()
+        {
+            for (int i = 0; i < LoadedShots.Length; i++)
+            {
+                if (_stageCuesDone.Contains(i)) continue;
+                float start = ShotStart(LoadedShots[i].shot);
+                if (Elapsed < StageAt(LoadedShots[i].shot, start)) continue;
+                _stageCuesDone.Add(i);
+                if (Elapsed >= start) continue; // too late: the shot loads its own robot
+                Stage(LoadedShots[i].shot, LoadedShots[i].team);
+            }
+        }
+
+        // A spawn adds a gamepad, and every robot drops its held inputs for a moment (see Spawn). The intake runs
+        // hold the trigger the whole shot, and a spawn partway through one left the intake waiting a random while
+        // to deploy, so a robot that would stage during one stages just before it starts instead.
+        private static readonly ShotId[] NoStagingDuring = { ShotId.IntakeObsidian, ShotId.IntakeBomb, ShotId.TrenchBreakaway };
+
+        private float StageAt(ShotId shot, float start)
+        {
+            float at = start - LeadFor(shot);
+            foreach (var sh in Shots)
+                if (Array.IndexOf(NoStagingDuring, sh.Id) >= 0 && at > sh.Start - 0.3f && at < sh.End)
+                    return sh.Start - 0.3f;
+            return at;
+        }
+
+        private GameObject PrefabOf(int team) =>
+            team == Obsidian.Number ? ObsidianPrefab : team == BombSquad.Number ? BombSquadPrefab : BreakawayPrefab;
+
+        private void LoadFor(Actor a)
+        {
+            if (a.Team == Obsidian.Number) Load(a, ObsidianColumns, FuelWaves + 1);
+            else if (a.Team == BombSquad.Number) Load(a, BombSquadColumns, FuelWaves);
+            else Load(a, BreakawayColumns, FuelWaves + 1);
+        }
+
+        private void Stage(ShotId shot, int team)
+        {
+            int slot = Array.IndexOf(_stageSlotUsed, false);
+            if (slot < 0) { Debug.LogWarning($"[ArkansasShowcase] No free staging spot for {team} ({shot})"); return; }
+            var (_, yaw) = DeployPose(shot, team);
+            var a = Spawn(team, PrefabOf(team), StageSpot(slot), yaw, Script.Staged, keepPreloads: team != Obsidian.Number);
+            if (a.Go == null) return;
+            _stageSlotUsed[slot] = true;
+            a.Staged = true;
+            a.StagedFor = shot;
+            a.StageSlot = slot;
+            LoadFor(a);
+            SetVisible(a, false);
+        }
+
+        // The staged robot for this shot, moved (fuel and all) to its spot and shown; a fresh one if none was staged.
+        // The robots' own code slows the drive while firing (Obsidian: swmSettings.shootingDriveMultiplier 0.35,
+        // Breakaway: shootPassDriveMultiplier 0.5), which left 5454 short of the rung and 3937 stuck in the fuel.
+        // Robots that roam while firing drive at full speed instead (these instances only live for one clip).
+        private static void FullSpeedWhileShooting(Actor a)
+        {
+            if (a.Robot == null) return;
+            const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            if (a.Robot is Breakaway)
+            {
+                typeof(Breakaway).GetField("shootPassDriveMultiplier", F)?.SetValue(a.Robot, 1f);
+                return;
+            }
+            if (!(a.Robot is RebuiltTurretRobot)) return;
+            var field = typeof(RebuiltTurretRobot).GetField("swmSettings", F);
+            var mp = field?.FieldType.GetField("shootingDriveMultiplier");
+            if (mp == null) return;
+            object boxed = field.GetValue(a.Robot);
+            mp.SetValue(boxed, 1f);
+            field.SetValue(a.Robot, boxed);
+        }
+
+        private readonly Dictionary<int, (Vector3 pos, float yaw)> _swapPose = new();
+
+        // On a cut, a robot whose hopper has run low is replaced by a staged full one, in the same place, on the same
+        // drive and script. Balls still inside the old one go with it; ones it already shot stay where they are.
+        private void SwapInFull(ShotId shot, int team)
+        {
+            var old = FindTeam(team);
+            if (old == null) return;
+            var tr = old.Go.transform;
+            _swapPose[team] = (tr.position, tr.eulerAngles.y);
+            var plan = old.Plan;
+            int pathIndex = old.PathIndex;
+            var script = old.Script;
+            for (int i = old.Fuel.Count - 1; i >= 0; i--)
+            {
+                var f = old.Fuel[i];
+                if (f != null && Vector3.Distance(f.transform.position, tr.position) < 0.9f) continue; // in the hopper: removed with it
+                old.Fuel.RemoveAt(i);
+            }
+            DespawnActor(old);
+            _actors.Remove(old);
+            var a = Deploy(shot, team, script);
+            a.Plan = plan;
+            a.PathIndex = pathIndex;
+            a.ShootAt = 0f; // it was already shooting
+        }
+
+        private Actor Deploy(ShotId shot, int team, Script script)
+        {
+            var (pos, yaw) = DeployPose(shot, team);
+            Actor a = null;
+            foreach (var x in _actors)
+                if (x.Staged && x.Team == team && x.StagedFor == shot && x.Go != null) { a = x; break; }
+
+            bool fresh = a == null;
+            if (fresh)
+            {
+                Debug.LogWarning($"[ArkansasShowcase] {team} was not staged for {shot}; loading it on camera");
+                a = Spawn(team, PrefabOf(team), pos, yaw, script, keepPreloads: team != Obsidian.Number);
+                if (a.Go != null) LoadFor(a);
+            }
+            else
+            {
+                Teleport(a, pos, yaw);
+                SetVisible(a, true);
+                _stageSlotUsed[a.StageSlot] = false;
+                a.Staged = false;
+                a.StageSlot = -1;
+                foreach (var f in a.Fuel) if (f != null) _fuelStill.Remove(f);
+            }
+            a.Script = script;
+            a.SpawnGameTime = _gameClock;
+            a.ShootAt = fresh ? ShootStart : 0.3f;
+            a.Guided = true;
+            a.Plan = null;
+            a.PathIndex = 0;
+            return a;
+        }
+
+        // where (and facing where) each loaded robot starts its shot
+        private (Vector3 pos, float yaw) DeployPose(ShotId shot, int team)
+        {
+            switch (shot)
+            {
+                case ShotId.ClimbObsidian:
+                    FindRung();
+                    return (_climbStart, _climbYaw);
+                case ShotId.SoloBomb:
+                    return (new Vector3(5.55f, 0.02f, -0.55f), 90f);
+                case ShotId.Indexer:
+                case ShotId.FinaleCrane:
+                    return _swapPose.TryGetValue(team, out var pose) ? pose : (new Vector3(6.5f, 0.02f, 0f), 90f);
+                case ShotId.SoloBreakaway:
+                    return (new Vector3(5.45f, 0.02f, 0.85f), 270f);
+                case ShotId.ScorePass:
+                    if (team == Breakaway.Number) return (PassRoamStart, 270f);
+                    if (team == Obsidian.Number) return (CatchLoop()[0], 270f);
+                    return (new Vector3(5.85f, 0.02f, -0.70f), 90f);
+                default: // FinaleBehind
+                    if (team == Obsidian.Number) return (new Vector3(5.35f, 0.02f, 1.45f), 270f);
+                    if (team == BombSquad.Number) return (new Vector3(5.85f, 0.02f, 0.00f), 90f);
+                    return (new Vector3(5.35f, 0.02f, -1.45f), 270f);
+            }
+        }
+
+        private void Teleport(Actor a, Vector3 pos, float yaw)
+        {
+            var tr = a.Go.transform;
+            Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
+            var held = new List<(Transform t, Rigidbody rb, Vector3 p, Quaternion r)>();
+            foreach (var f in a.Fuel)
+            {
+                if (f == null) continue;
+                held.Add((f.transform, f.GetComponent<Rigidbody>(), tr.InverseTransformPoint(f.transform.position),
+                          Quaternion.Inverse(tr.rotation) * f.transform.rotation));
+            }
+            Vector3 to = new Vector3(pos.x, tr.position.y, pos.z);
+            tr.SetPositionAndRotation(to, rot);
+            foreach (var rb in a.Go.GetComponentsInChildren<Rigidbody>())
+            {
+                rb.velocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            var body = a.Go.GetComponent<Rigidbody>();
+            if (body != null) { body.position = to; body.rotation = rot; }
+            foreach (var (t, rb, p, r) in held)
+            {
+                Vector3 wp = tr.TransformPoint(p);
+                Quaternion wr = rot * r;
+                t.SetPositionAndRotation(wp, wr);
+                if (rb == null) continue;
+                rb.position = wp;
+                rb.rotation = wr;
+                rb.velocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            Physics.SyncTransforms();
+        }
+
+        private static void SetVisible(GameObject go, bool on)
+        {
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.enabled = on;
+            foreach (var l in go.GetComponentsInChildren<Light>(true)) l.enabled = on;
+            foreach (var src in go.GetComponentsInChildren<AudioSource>(true)) src.mute = !on;
+        }
+
+        private static void SetVisible(Actor a, bool on)
+        {
+            if (a.Go != null) SetVisible(a.Go, on);
+            foreach (var f in a.Fuel) if (f != null) SetVisible(f, on);
+        }
+
+        // ---------------------------------------------------------------- score + pass
+        // 3937 loops through the +z side of the centre fuel with its intake down, passing as it goes (outside its
+        // alliance zone the robot's own code aims passes at the closest pass target). 5454 loops around that target,
+        // picking up what lands there while it shoots.
+
+        private static readonly Vector3 PassRoamStart = new Vector3(1.45f, 0.02f, 1.30f);
+        private Vector3? _passTarget;
+
+        private Vector3 PassTarget()
+        {
+            if (_passTarget.HasValue) return _passTarget.Value;
+            Vector3 best = new Vector3(6.4f, 0f, 2.2f);
+            float bestD = float.PositiveInfinity;
+            int layer = LayerMask.NameToLayer("AutoAngleNodes");
+            var log = new System.Text.StringBuilder();
+            foreach (var g in FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (g.layer != layer || g.name.IndexOf("PassBlue", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                Vector3 q = g.transform.position;
+                log.Append($" {g.name} {q:F2}");
+                float d = new Vector2(q.x - PassRoamStart.x, q.z - PassRoamStart.z).magnitude;
+                if (d < bestD) { bestD = d; best = q; }
+            }
+            _passTarget = best;
+            Debug.Log($"[ArkansasShowcase] Blue pass targets:{log}; 5454 catches around {best:F2}");
+            return best;
+        }
+
+        // a smooth loop (no sharp corners to crab round), counter-clockwise from the +x side
+        private static Vector3[] RoundLoop(Vector3 centre, float rx, float rz, int points)
+        {
+            var loop = new Vector3[points];
+            for (int i = 0; i < points; i++)
+            {
+                float a = 2f * Mathf.PI * i / points;
+                loop[i] = centre + new Vector3(Mathf.Cos(a) * rx, 0f, Mathf.Sin(a) * rz);
+            }
+            return loop;
+        }
+
+        private Vector3[] CatchLoop()
+        {
+            Vector3 t = PassTarget();
+            Vector3[] offs = { new Vector3(0.45f, 0f, 0.45f), new Vector3(-0.45f, 0f, 0.45f), new Vector3(-0.45f, 0f, -0.45f), new Vector3(0.45f, 0f, -0.45f) };
+            var loop = new Vector3[offs.Length];
+            for (int i = 0; i < offs.Length; i++)
+            {
+                Vector3 q = new Vector3(t.x, 0.02f, t.z) + offs[i];
+                q.x = Mathf.Clamp(q.x, 4.75f, 7.60f);
+                q.z = Mathf.Clamp(q.z, -3.35f, 3.35f);
+                // keep clear of the tower (x > 6.4, z -1.1..1.5) and of 16 (5.85, -0.7)
+                if (q.x > 6.4f && q.z > -1.1f && q.z < 1.5f) q.z = q.z > 0.2f ? 1.5f : -1.1f;
+                if (Mathf.Abs(q.x - 5.85f) < 0.9f && Mathf.Abs(q.z + 0.70f) < 0.9f) q.z = -0.70f + 0.9f * Mathf.Sign(q.z + 0.70f + 0.001f);
+                loop[i] = q;
+            }
+            return loop;
+        }
+
         private Actor SpawnDriver(int team, GameObject prefab, Vector3 pos, float yaw, DrivePlan plan)
         {
             DespawnAll();
@@ -646,12 +1064,8 @@ namespace MoSim.Showcase
             float u = ShotU;
             switch (CurrentId)
             {
-                case ShotId.FinaleSlow:
-                    ts = SpeedRamp(u, 0.28f);
-                    break;
-                case ShotId.FinaleBehind:
-                case ShotId.ScorePass:
-                    if (ShotTime < 0.3f) ts = 6f; // 1.8 game seconds of loading, hidden under the white flash
+                case ShotId.Indexer:
+                    ts = SpeedRamp(u, 0.35f);
                     break;
             }
 
@@ -684,6 +1098,10 @@ namespace MoSim.Showcase
                 return new Actor { Team = team, Script = script };
             }
 
+            // Adding a device re-resolves every robot's actions, and an action whose button or stick was already held
+            // then never reports it again (the value doesn't change). Robots already running let go of their
+            // triggers and shoulder buttons for one frame and nudge their sticks, then carry on.
+            foreach (var other in _actors) other.Repress = true;
             var pad = InputSystem.AddDevice<Gamepad>($"ShowcasePad_{team}_{_actors.Count}_{Time.frameCount}");
             var go = Instantiate(prefab, pos, Quaternion.Euler(0f, yawDeg, 0f), _robotParent);
             go.name = $"Showcase {team} {script}";
@@ -768,10 +1186,16 @@ namespace MoSim.Showcase
             if (a.Pad != null && a.Pad.added) InputSystem.RemoveDevice(a.Pad);
         }
 
-        private void DespawnAll()
+        private void DespawnAll(bool includeStaged = false)
         {
-            foreach (var a in _actors) DespawnActor(a);
-            _actors.Clear();
+            for (int i = _actors.Count - 1; i >= 0; i--)
+            {
+                var a = _actors[i];
+                if (a.Staged && !includeStaged) continue;
+                if (a.Staged) _stageSlotUsed[a.StageSlot] = false;
+                DespawnActor(a);
+                _actors.RemoveAt(i);
+            }
             _pending.Clear();
         }
 
@@ -844,14 +1268,14 @@ namespace MoSim.Showcase
         // inside nested prefabs.
 
         private static readonly Vector3 HookLocal = new Vector3(0.064f, 0f, -0.292f); // middle of the hook arch, robot-local
-        private const float ClimbExtendAt = 0.10f;   // game seconds after the spawn: climber up
+        private const float ClimbShootEnd = 2.4f;    // game seconds of standing still scoring before it starts lining up (it keeps shooting)
+        private const float ClimbExtendAt = 0.10f;   // seconds into the climb: climber up
         private const float ClimbDriveAt = 0.75f;    // start backing in once it is up
         private const float ClimbPullLatest = 3.30f; // pull in by now even if it hasn't quite reached the spot
         private const float ClimbApproach = 0.32f;   // m it backs in along the rung (starts close to the upright)
         // the hook's opening, robot-local, with the climber down: between the plate under it and the top of the arch
         private const float HookFloorY = 0.434f, HookRoofY = 0.510f;
         private float _rungY = 0.686f;
-        private static readonly Vector3 PassSpot = new Vector3(2.30f, 0.02f, -2.70f);
 
         private Vector3 _climbSpot = new Vector3(7.21f, 0.02f, 1.30f);
         private Vector3 _climbStart = new Vector3(7.21f, 0.02f, 2.05f);
@@ -982,13 +1406,50 @@ namespace MoSim.Showcase
             return (stick, rot, press);
         }
 
+        // Fuel that leaves the field is normally teleported back onto it after 3 s, which shows on camera as balls
+        // popping in at the walls. While the video records the countdown is held, so it simply stays where it went.
+        private static readonly System.Reflection.FieldInfo ReturnCountersField =
+            typeof(RebuiltGamePieceManager).GetField("ReturnCounters", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+
+        private void HoldFuelReturns()
+        {
+            var mgr = RebuiltGamePieceManager.Instance;
+            if (mgr == null || ReturnCountersField == null) return;
+            if (ReturnCountersField.GetValue(mgr) is float[] counters)
+                for (int i = 0; i < counters.Length; i++) counters[i] = 3f;
+        }
+
+        // A planted robot weighs 2.5x (extra gravity on its chassis) and, once it tips more than a degree and a
+        // half, is turned back toward flat with its roll/pitch spin damped, so a ball under the bumper is pushed
+        // aside or rolled over instead of lifting a wheel off the carpet.
+        private void KeepPlanted()
+        {
+            foreach (var a in _actors)
+            {
+                if (!a.Planted || a.Staged || a.Go == null) continue;
+                var rb = a.Body != null ? a.Body : (a.Body = a.Go.GetComponent<Rigidbody>());
+                if (rb == null || rb.isKinematic) continue;
+                rb.AddForce(Physics.gravity * 1.5f, ForceMode.Acceleration);
+                Vector3 up = rb.transform.up;
+                float tilt = Vector3.Angle(up, Vector3.up);
+                if (tilt < 1.5f) continue;
+                Vector3 w = rb.angularVelocity;
+                rb.angularVelocity = Vector3.Lerp(w, Vector3.Project(w, Vector3.up), 0.5f);
+                Vector3 axis = Vector3.Cross(up, Vector3.up).normalized;
+                rb.AddTorque(axis * (tilt * Mathf.Deg2Rad * 80f), ForceMode.Acceleration);
+                rb.AddForce(Physics.gravity * Mathf.Clamp01(tilt / 10f), ForceMode.Acceleration);
+            }
+        }
+
         private void FixedUpdate()
         {
+            HoldFuelReturns();
+            KeepPlanted();
             if (_actors.Count == 0) return;
-            bool finale = false;
+            bool any = false;
             foreach (var a in _actors)
-                if (a.Script == Script.Finale && a.Go != null) { finale = true; break; }
-            if (!finale) { _guided.Clear(); return; }
+                if (a.Guided && a.Go != null) { any = true; break; }
+            if (!any) { _guided.Clear(); return; }
 
             var parent = FuelParent();
             if (parent == null) return;
@@ -1009,7 +1470,7 @@ namespace MoSim.Showcase
                 Actor from = null;
                 foreach (var a in _actors)
                 {
-                    if (a.Script != Script.Finale || a.Go == null || a.ShooterTop <= 0f) continue;
+                    if (!a.Guided || a.Go == null || a.ShooterTop <= 0f) continue;
                     Vector3 d = p - a.Go.transform.position;
                     d.y = 0f;
                     if (d.magnitude <= GuideRadius && p.y >= a.ShooterTop) { from = a; break; }
@@ -1042,47 +1503,9 @@ namespace MoSim.Showcase
             return false;
         }
 
-        // Feed points copied from the shot mappers (Logs/*ShotMapper_Job.json): robot-local spots inside each
-        // robot's feed path where the mapper drops one ball per interval so the rollers carry it into the shooter.
-        // 16 has no mapper feed point; it is topped up from its proven hopper drop column instead.
-        private static readonly Vector3 ObsidianFeed = new Vector3(-0.127f, 0.256f, -0.076f);   // kicker loop
-        private static readonly Vector3 BreakawayFeed = new Vector3(0.05f, 0.28f, 0.10f);
-        private static readonly Vector3 BombSquadFeed = new Vector3(0f, 0.32f, 0.18f);
-        private const int MaxFuelPerRobot = 220;
-
-        private static void ArmFeed(Actor a)
-        {
-            if (a.Team == Obsidian.Number) { a.FeedLocal = ObsidianFeed; a.FeedInterval = 0.20f; }
-            else if (a.Team == Breakaway.Number) { a.FeedLocal = BreakawayFeed; a.FeedInterval = 0.24f; }
-            else if (a.Team == BombSquad.Number) { a.FeedLocal = BombSquadFeed; a.FeedInterval = 0.11f; }
-        }
-
-        // While a robot is shooting, teleport fuel into its feed path at the mapper's cadence, lined up one at a
-        // time. The spot sits inside the robot's mechanisms, so on camera it just looks like the hopper never runs dry.
-        private void FeedShooter(Actor a, float st)
-        {
-            if (a.FeedInterval <= 0f || st < a.ShootAt || st < a.NextFeedAt) return;
-            a.NextFeedAt = Mathf.Max(a.NextFeedAt + a.FeedInterval, st);
-            if (FuelPrefab == null || a.Fuel.Count >= MaxFuelPerRobot) return;
-
-            Vector3 pos = a.Go.transform.TransformPoint(a.FeedLocal);
-            if (SlotHasFuel(pos)) return; // the robot's own feed already has a ball here
-            var fuel = Instantiate(FuelPrefab, pos, Quaternion.identity, FuelParent());
-            var rb = fuel.GetComponent<Rigidbody>();
-            if (rb != null)
-            {
-                var body = a.Go.GetComponent<Rigidbody>();
-                rb.velocity = body != null ? body.velocity : Vector3.zero; // a held ball moves with the robot
-                rb.angularVelocity = Vector3.zero;
-            }
-            Physics.SyncTransforms();
-            a.Fuel.Add(fuel);
-        }
-
         private void Load(Actor a, Vector3[] columns, int waves)
         {
             a.Shooter = true;
-            ArmFeed(a);
             if (a.Go != null)
             {
                 float top = a.Go.transform.position.y;
@@ -1093,7 +1516,6 @@ namespace MoSim.Showcase
             a.WavesLeft = waves;
             a.WavesDone = 0;
             a.NextWaveAt = 0f;
-            a.NextFeedAt = a.ShootAt;
         }
 
         // A ball that sits in one spot of a robot's hopper (robot-local) for a while it is shooting is wedged.
@@ -1109,17 +1531,41 @@ namespace MoSim.Showcase
                 if (f == null || !f.activeInHierarchy) continue;
                 Vector3 local = a.Go.transform.InverseTransformPoint(f.transform.position);
                 if (_fuelStill.TryGetValue(f, out var prev) && (local - prev.local).sqrMagnitude < 0.0002f)
+                {
                     _fuelStill[f] = (prev.local, prev.still + dt);
+                    if (a.Team == Obsidian.Number && !a.Staged && prev.still + dt > 1.2f && _gameClock - a.SpawnGameTime > a.ShootAt + 1f)
+                        LogStuck(a, f, local);
+                }
                 else
                     _fuelStill[f] = (local, 0f);
             }
+        }
+
+        // Diagnostics for the Obsidian prefab fix: where a ball sits still in the robot while it shoots, and what it
+        // is resting against (robot-local), logged once per ball, at most 16 times a run.
+        private readonly HashSet<GameObject> _stuckLogged = new();
+
+        private void LogStuck(Actor a, GameObject ball, Vector3 local)
+        {
+            if (_stuckLogged.Count >= 16 || !_stuckLogged.Add(ball)) return;
+            var tr = a.Go.transform;
+            var sb = new System.Text.StringBuilder();
+            sb.Append($"[ArkansasShowcase] STUCK 5454 ball in {CurrentId} at robot-local {local:F3}; touching:");
+            foreach (var c in Physics.OverlapSphere(ball.transform.position, 0.085f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (c.GetComponentInParent<RebuiltGamePieceController>() != null) { sb.Append(" [fuel]"); continue; }
+                Vector3 cp = tr.InverseTransformPoint(c.ClosestPoint(ball.transform.position));
+                string path = c.transform == tr ? c.name : c.transform.parent != null ? c.transform.parent.name + "/" + c.name : c.name;
+                sb.Append($"\n    {c.GetType().Name} '{path}' contact {cp:F3} bounds-local {tr.InverseTransformPoint(c.bounds.center):F3} size {c.bounds.size:F3}");
+            }
+            Debug.Log(sb.ToString());
         }
 
         private void RemoveStuckFuel()
         {
             foreach (var a in _actors)
             {
-                if (!a.Shooter || a.Go == null || a.Team != Obsidian.Number) continue;
+                if (!a.Shooter || a.Staged || a.Go == null || a.Team != Obsidian.Number) continue;
                 if (_gameClock - a.SpawnGameTime < a.ShootAt + 0.5f) continue;
                 for (int i = a.Fuel.Count - 1; i >= 0; i--)
                 {
@@ -1149,6 +1595,7 @@ namespace MoSim.Showcase
                 Vector3 pos = a.Go.transform.TransformPoint(localOffset + jitter);
                 if (SlotHasFuel(pos)) continue; // slot taken: the hopper is full here
                 var fuel = Instantiate(FuelPrefab, pos, Quaternion.identity, FuelParent());
+                if (a.Staged) SetVisible(fuel, false);
                 Physics.SyncTransforms();
                 var rb = fuel.GetComponent<Rigidbody>();
                 if (rb != null)
@@ -1175,7 +1622,6 @@ namespace MoSim.Showcase
                     a.NextWaveAt += WaveInterval;
                 }
                 TrackStill(a);
-                if (a.Shooter) FeedShooter(a, st);
 
                 if (a.Robot != null) a.Robot.IsFieldCentric = false;
                 Drive(a, st);
@@ -1193,7 +1639,7 @@ namespace MoSim.Showcase
             {
                 case Script.Lineup:
                     // Every intake drops together on the riser into the drop.
-                    intake = Elapsed >= B(6.5f);
+                    intake = Elapsed >= _swell;
                     break;
 
                 case Script.Hero:
@@ -1209,14 +1655,22 @@ namespace MoSim.Showcase
                     (stick, rot, intake) = Cruise(a);
                     break;
 
+                case Script.Staged:
+                    intake = true; // agitates the fuel down into the hopper while it loads
+                    break;
+
                 case Script.Climb:
-                    (stick, rot, dpadDown) = ClimbDrive(a, st);
+                    // scores from beside the tower, keeps shooting while it raises the climber and backs in,
+                    // and stops only once it pulls itself up
+                    if (st >= ClimbShootEnd) (stick, rot, dpadDown) = ClimbDrive(a, st - ClimbShootEnd);
+                    shoot = st >= a.ShootAt && !a.ClimbPullSent;
+                    manual = shoot;
                     break;
 
                 case Script.Finale:
                 case Script.Pass:
-                    intake = st < a.ShootAt;
                     shoot = st >= a.ShootAt;
+                    intake = st < a.ShootAt || (a.Plan != null && a.Plan.IntakeAlways);
                     if (shoot && a.Plan != null) (stick, rot, _) = Cruise(a);
                     // 5454 never passed its own aim / spin-up check here, so it fires in manual mode
                     // (which skips the check); the shot guide puts every ball in the hub regardless.
@@ -1224,6 +1678,15 @@ namespace MoSim.Showcase
                     break;
             }
 
+            if (a.Repress)
+            {
+                a.Repress = false;
+                intake = shoot = manual = false; // dpad presses stay: the climber toggles on them
+                // a stick held at a steady value is dropped the same way and never read again, so it changes
+                // slightly for this frame (too small to see) and the robot picks it up on the next
+                stick *= 0.97f;
+                rot *= 0.97f;
+            }
             a.PrevDpadUp = dpadUp;
             a.PrevDpadDown = dpadDown;
             uint buttons = dpadUp ? (1u << (int)GamepadButton.DpadUp) : 0u;
@@ -1251,9 +1714,19 @@ namespace MoSim.Showcase
             delta.y = 0f;
             bool last = !plan.Loop && a.PathIndex == plan.Path.Length - 1;
             // a car-like robot can't stop on a point, so it counts a waypoint reached from further off
-            if (!last && delta.magnitude < (plan.Swing > 0f ? 0.6f : 0.35f))
+            if (plan.Loop)
+            {
+                var body = a.Go.GetComponent<Rigidbody>();
+                float v = body != null ? new Vector2(body.velocity.x, body.velocity.z).magnitude : 1f;
+                a.Stalled = v < 0.10f ? a.Stalled + Time.deltaTime : 0f;
+            }
+            // On a car-like approach (steering held near the plan's heading) a waypoint it can't quite reach is
+            // counted once it has driven past it, so it still starts its U-turn instead of carrying on downfield.
+            bool passed = plan.Swing > 0f && a.PathIndex < plan.TurnBackFrom && Vector3.Dot(delta, a.Go.transform.forward) < 0f;
+            if (!last && (delta.magnitude < (plan.Swing > 0f ? 0.6f : 0.35f) || a.Stalled > 0.5f || passed))
             {
                 a.PathIndex = plan.Loop ? (a.PathIndex + 1) % plan.Path.Length : a.PathIndex + 1;
+                a.Stalled = 0f;
                 target = plan.Path[a.PathIndex];
                 delta = target - pos;
                 delta.y = 0f;
@@ -1281,6 +1754,13 @@ namespace MoSim.Showcase
             if (dist > 0.02f)
             {
                 float speed = last ? Mathf.Clamp(dist * 1.2f, 0.2f, plan.Speed) : plan.Speed;
+                if (plan.FaceTravel)
+                {
+                    // intake first: crabbing sideways into fuel rides the bumper up onto it, so it eases off until
+                    // it has turned to face where it is going
+                    float off = Mathf.Abs(Mathf.DeltaAngle(a.Go.transform.eulerAngles.y, Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg));
+                    speed *= Mathf.Lerp(1f, 0.3f, Mathf.InverseLerp(15f, 60f, off));
+                }
                 Vector3 local = a.Go.transform.InverseTransformDirection(delta / dist * speed);
                 // DriveSwerve uses Atan2(vy, vx) with yaw 0 = +Z: leftStick.y drives local +Z, leftStick.x local +X.
                 stick = new Vector2(Mathf.Clamp(local.x, -1f, 1f), Mathf.Clamp(local.z, -1f, 1f));
@@ -1310,6 +1790,13 @@ namespace MoSim.Showcase
                 rot = Mathf.Abs(yawErr) < 1f ? 0f : Mathf.Clamp(yawErr / 45f, -cap, cap);
             }
             return (stick, rot, intake);
+        }
+
+        private Actor FindTeam(int team)
+        {
+            foreach (var a in _actors)
+                if (a.Team == team && !a.Staged && a.Go != null) return a;
+            return null;
         }
 
         private Vector3 PosOf(Script script, Vector3 fallback)
@@ -1390,6 +1877,7 @@ namespace MoSim.Showcase
             if (_disabledBrain != null) _disabledBrain.enabled = false;
             cam.rect = new Rect(0f, 0f, 1f, 1f);
             _camOriginalFov = cam.fieldOfView;
+            _camOriginalNear = cam.nearClipPlane;
             _camData = cam.GetUniversalAdditionalCameraData();
             if (_camData != null)
             {
@@ -1436,7 +1924,9 @@ namespace MoSim.Showcase
 
             // A touch of operator float so locked-off moves don't feel computer-perfect.
             float n = Elapsed * 0.55f;
-            Vector3 drift = new Vector3(Mathf.PerlinNoise(n, 1.3f) - 0.5f, Mathf.PerlinNoise(2.1f, n) - 0.5f, Mathf.PerlinNoise(n, 4.7f) - 0.5f) * 0.03f;
+            bool inside = CurrentId == ShotId.Indexer;
+            _cam.nearClipPlane = inside ? 0.01f : _camOriginalNear;
+            Vector3 drift = new Vector3(Mathf.PerlinNoise(n, 1.3f) - 0.5f, Mathf.PerlinNoise(2.1f, n) - 0.5f, Mathf.PerlinNoise(n, 4.7f) - 0.5f) * (inside ? 0.004f : 0.03f);
 
             _cam.transform.position = _camPos + drift;
             Vector3 dir = _look - _cam.transform.position;
@@ -1461,9 +1951,9 @@ namespace MoSim.Showcase
 
             if (_vignette != null)
             {
-                bool cold = Elapsed < B(8);
+                bool cold = Elapsed < _drop;
                 _vignette.intensity.overrideState = cold || Elapsed >= EndCardStart;
-                _vignette.intensity.value = cold ? Mathf.Lerp(0.55f, 0.38f, Mathf.InverseLerp(B(1), B(8), Elapsed)) : 0.42f;
+                _vignette.intensity.value = cold ? Mathf.Lerp(0.55f, 0.38f, Mathf.InverseLerp(_coldStart, _drop, Elapsed)) : 0.42f;
             }
         }
 
@@ -1549,32 +2039,75 @@ namespace MoSim.Showcase
                     break;
                 }
 
-                // ---------------------------------------------------- 5454 climb: low, from the side, slow push in
+                // ---------------------------------------------------- 5454 climb: scoring from the side, then the climb
                 case ShotId.ClimbObsidian:
                 {
-                    // from the field side, square to the rung: the hook rides up, the rung slides in, the robot lifts
-                    Vector3 p = PosOf(Script.Climb, _climbSpot);
+                    Vector3 p = PosOf(Script.Climb, _climbStart);
+                    Vector3 hub = HubTarget();
+                    // scoring: wide, from past the rung's end, the arcs crossing to the hub
+                    Vector3 shootPos = p + new Vector3(Mathf.Lerp(-1.55f, -1.30f, s), 1.05f, _climbSide * 2.40f);
+                    Vector3 shootLook = Vector3.Lerp(p + Vector3.up * 0.6f, hub, 0.40f);
+                    // climbing: from the field side, square to the rung: the hook rides up, the rung slides in, it lifts
                     Vector3 hook = new Vector3(p.x, 0f, _climbSpot.z) + new Vector3(0f, 0f, -_climbSide * 0.29f);
-                    c.Pos = hook + new Vector3(Mathf.Lerp(-2.05f, -1.70f, s), Mathf.Lerp(0.42f, 0.62f, s), _climbSide * Mathf.Lerp(0.95f, 0.70f, s));
-                    c.Look = new Vector3(hook.x, p.y + 0.55f, Mathf.Lerp(p.z, hook.z, 0.6f));
-                    c.Fov = 38f;
-                    c.Focus = hook + Vector3.up * 0.6f;
-                    c.Aperture = 3.5f;
+                    Vector3 climbPos = hook + new Vector3(-1.85f, 0.55f, _climbSide * 0.80f);
+                    Vector3 climbLook = new Vector3(hook.x, p.y + 0.55f, Mathf.Lerp(p.z, hook.z, 0.6f));
+                    float k = Smooth((ShotTime - (ClimbShootEnd - 0.3f)) / 1.1f);
+                    c.Pos = Vector3.Lerp(shootPos, climbPos, k);
+                    c.Look = Vector3.Lerp(shootLook, climbLook, k);
+                    c.Fov = Mathf.Lerp(50f, 38f, k);
+                    c.Focus = Vector3.Lerp(p + Vector3.up * 0.5f, hook + Vector3.up * 0.6f, k);
+                    c.Aperture = Mathf.Lerp(8f, 3.5f, k);
                     c.FocalLength = 55f;
                     c.Follow = 0.15f;
                     break;
                 }
 
-                // ---------------------------------------------------- score + pass: from the blue corner, high
-                case ShotId.ScorePass:
-                    c.Pos = Vector3.Lerp(new Vector3(7.75f, 1.95f, 2.70f), new Vector3(7.70f, 1.80f, 1.70f), s);
-                    c.Look = Vector3.Lerp(new Vector3(3.60f, 1.05f, -1.00f), new Vector3(3.30f, 1.00f, -1.40f), s);
-                    c.Fov = 54f;
-                    c.Focus = new Vector3(4.6f, 0.8f, -0.4f);
-                    c.Aperture = 0f;
-                    c.FocalLength = 35f;
-                    c.Follow = 0f;
+                // ---------------------------------------------------- solo scoring
+                case ShotId.SoloBomb:
+                {
+                    // from behind 16, low: the stream arcs away over the robot into the hub
+                    Vector3 p = PosOf(Script.Finale, new Vector3(5.55f, 0f, -0.55f));
+                    Vector3 hub = HubTarget();
+                    c.Pos = p + Vector3.Lerp(new Vector3(1.55f, 0.42f, -1.65f), new Vector3(1.20f, 0.55f, -1.30f), s);
+                    c.Look = Vector3.Lerp(p + Vector3.up * 0.55f, hub, Mathf.Lerp(0.35f, 0.50f, s));
+                    c.Fov = 50f;
+                    c.Focus = p + Vector3.up * 0.4f;
+                    c.Aperture = 6f;
+                    c.FocalLength = 40f;
                     break;
+                }
+                case ShotId.SoloBreakaway:
+                {
+                    // from beside the hub, looking back at 3937: the shots come at us and drop in past the lens
+                    Vector3 p = PosOf(Script.Finale, new Vector3(5.45f, 0f, 0.85f));
+                    Vector3 hub = HubTarget();
+                    c.Pos = Vector3.Lerp(hub + new Vector3(0.90f, -1.45f, 1.90f), hub + new Vector3(0.75f, -1.30f, 1.55f), s);
+                    c.Look = Vector3.Lerp(p + Vector3.up * 0.6f, hub, 0.25f);
+                    c.Fov = 50f;
+                    c.Focus = p + Vector3.up * 0.4f;
+                    c.Aperture = 6f;
+                    c.FocalLength = 40f;
+                    break;
+                }
+
+                // ---------------------------------------------------- score + pass: over the -z sideline, below the rafters, all three in
+                case ShotId.ScorePass:
+                {
+                    Vector3 sum = Vector3.zero;
+                    int n = 0;
+                    foreach (var a in _actors)
+                    {
+                        if (a.Staged || a.Go == null) continue;
+                        sum += a.Go.transform.position;
+                        n++;
+                    }
+                    Vector3 mid = n > 0 ? sum / n : new Vector3(4.2f, 0f, 0.5f);
+                    c.Pos = Vector3.Lerp(new Vector3(5.40f, 3.60f, -5.70f), new Vector3(4.70f, 3.40f, -5.40f), s);
+                    c.Look = mid + Vector3.up * 0.5f;
+                    c.Fov = 56f;
+                    c.Follow = 0.45f;
+                    break;
+                }
 
                 // ---------------------------------------------------- intakes: tracking alongside
                 case ShotId.IntakeObsidian:
@@ -1617,23 +2150,31 @@ namespace MoSim.Showcase
 
                 // ---------------------------------------------------- finale
                 case ShotId.FinaleBehind:
-                    c.Pos = Vector3.Lerp(new Vector3(7.75f, 1.20f, -1.95f), new Vector3(7.75f, 1.45f, 1.55f), s);
-                    c.Look = Vector3.Lerp(new Vector3(4.20f, 1.00f, -0.45f), new Vector3(4.20f, 1.05f, 0.40f), s);
-                    c.Fov = 50f;
+                    // high over the -z sideline: 5454 drives away to the far corner, 3937 toward us to the near one
+                    c.Pos = Vector3.Lerp(new Vector3(5.20f, 2.30f, -5.40f), new Vector3(6.00f, 2.10f, -5.20f), s);
+                    c.Look = Vector3.Lerp(new Vector3(5.80f, 0.60f, 1.30f), new Vector3(6.10f, 0.60f, 1.60f), s);
+                    c.Fov = 54f;
                     break;
 
-                case ShotId.FinaleSlow:
-                    c.Pos = Vector3.Lerp(new Vector3(4.80f, 2.30f, -1.80f), new Vector3(4.66f, 2.42f, -1.48f), s);
-                    c.Look = new Vector3(3.60f, 1.45f, -0.05f);
-                    c.Fov = 46f;
+                case ShotId.Indexer:
+                {
+                    // inside 3937's hopper, looking down the feed into the indexer, riding with the robot
+                    var brk = FindTeam(Breakaway.Number);
+                    if (brk == null) goto case ShotId.FinaleBehind;
+                    var tr = brk.Go.transform;
+                    c.Pos = tr.TransformPoint(new Vector3(0f, 0.47f, Mathf.Lerp(0.46f, 0.40f, s)));
+                    c.Look = tr.TransformPoint(new Vector3(0.05f, 0.24f, 0.02f));
+                    c.Fov = 78f;
                     break;
+                }
 
                 case ShotId.FinaleCrane:
                 {
-                    float uc = Smooth(Mathf.Clamp01(ShotTime / 9f));
-                    c.Pos = Vector3.Lerp(new Vector3(6.90f, 1.55f, -3.90f), new Vector3(7.45f, 4.60f, -5.70f), uc);
-                    c.Look = Vector3.Lerp(new Vector3(5.00f, 0.70f, 0.00f), new Vector3(4.40f, 0.90f, 0.10f), uc);
-                    c.Fov = 46f;
+                    // from just behind the hub, rising and pulling back on the field's axis: both corners stay in
+                    float uc = Smooth(Mathf.Clamp01(ShotTime / 8f));
+                    c.Pos = Vector3.Lerp(new Vector3(3.00f, 2.70f, 0.90f), new Vector3(1.40f, 4.40f, -0.40f), uc);
+                    c.Look = Vector3.Lerp(new Vector3(6.50f, 0.80f, 0.50f), new Vector3(6.20f, 0.30f, 0.00f), uc);
+                    c.Fov = 56f;
                     break;
                 }
             }
@@ -1718,6 +2259,19 @@ namespace MoSim.Showcase
             BuildTitle(root);
             BuildNameCard(root);
             BuildEndCard(root);
+
+            _yeah1 = MakeText("Yeah1", 230f, Color.white, TextAlignmentOptions.Center, 8f);
+            _yeah2 = MakeText("Yeah2", 230f, Color.white, TextAlignmentOptions.Center, 8f);
+            foreach (var (t, x) in new[] { (_yeah1, -330f), (_yeah2, 330f) })
+            {
+                t.text = "YEAH";
+                var rt = t.rectTransform;
+                rt.SetParent(root, false);
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(800f, 280f);
+                rt.anchoredPosition = new Vector2(x, 0f);
+                SetAlpha(t, 0f);
+            }
 
             _flash = FullScreen(root, "Flash", Color.white);
             _finalFade = FullScreen(root, "FinalFade", Color.black);
@@ -1874,12 +2428,19 @@ namespace MoSim.Showcase
             _ecTitle.text = "ARKANSAS MODPACK";
             AddElement(_endCard, _ecTitle.gameObject, center, center, new Vector2(0f, 20f), new Vector2(1900f, 180f), 0.12f, 0f);
 
-            _ecTeams = MakeText("Teams", 42f, Color.white, TextAlignmentOptions.Center, 10f);
-            _ecTeams.text =
-                $"<color=#{ColorUtility.ToHtmlStringRGB(Obsidian.Accent)}>5454 OBSIDIAN</color>     " +
-                $"<color=#{ColorUtility.ToHtmlStringRGB(BombSquad.Accent)}>16 BOMB SQUAD</color>     " +
-                $"<color=#{ColorUtility.ToHtmlStringRGB(Breakaway.Accent)}>3937 BREAKAWAY</color>";
-            AddElement(_endCard, _ecTeams.gameObject, center, center, new Vector2(0f, -95f), new Vector2(1800f, 60f), 0.3f, 0f);
+            // team names in white (navy 16 vanished on the dark field), each over a bar in its team colour
+            var teams = new[] { Obsidian, BombSquad, Breakaway };
+            for (int i = 0; i < teams.Length; i++)
+            {
+                float x = (i - 1) * 560f;
+                var name = MakeText("Team" + teams[i].Number, 46f, Color.white, TextAlignmentOptions.Center, 10f);
+                name.text = $"{teams[i].Number} {teams[i].Name}";
+                name.fontStyle = FontStyles.Bold;
+                name.fontMaterial.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.9f));
+                AddElement(_endCard, name.gameObject, center, center, new Vector2(x, -92f), new Vector2(540f, 60f), 0.3f + 0.08f * i, 0f);
+                var bar = MakeImage("TeamBar" + teams[i].Number, teams[i].Accent, out _);
+                AddElement(_endCard, bar, center, center, new Vector2(x, -130f), new Vector2(380f, 9f), 0.36f + 0.08f * i, 0f);
+            }
 
             _ecCta = MakeText("Cta", 40f, new Color(1f, 1f, 1f, 0.92f), TextAlignmentOptions.Center, 18f);
             _ecCta.text = "AVAILABLE NOW ON THE STEAM WORKSHOP";
@@ -1928,14 +2489,14 @@ namespace MoSim.Showcase
 
             // Letterbox: wide and cinematic for the cold open and end card, opened up for the action.
             float coldBars = 138f, actionBars = 62f;
-            float bars = t < B(8) ? coldBars
-                : t < EndCardStart ? Mathf.Lerp(coldBars, actionBars, EaseOutCubic(Mathf.Clamp01((t - B(8)) / 0.5f)))
+            float bars = t < _drop ? coldBars
+                : t < EndCardStart ? Mathf.Lerp(coldBars, actionBars, EaseOutCubic(Mathf.Clamp01((t - _drop) / 0.5f)))
                 : Mathf.Lerp(actionBars, coldBars, EaseOutCubic(Mathf.Clamp01((t - EndCardStart) / 0.8f)));
             _barTop.sizeDelta = new Vector2(0f, bars);
             _barBottom.sizeDelta = new Vector2(0f, bars);
 
             // Fade: opens on black and fades in through the cold open.
-            float fade = t < B(8) ? Mathf.Lerp(1f, 0f, Smooth(Mathf.InverseLerp(0.15f, B(3), t))) : 0f;
+            float fade = t < _drop ? Mathf.Lerp(1f, 0f, Smooth(Mathf.InverseLerp(0.15f, _fadeInEnd, t))) : 0f;
             SetAlpha(_fade, fade);
 
             SetAlpha(_finalFade, Mathf.Clamp01((t - FinalFadeStart) / (TotalDuration - FinalFadeStart - 0.05f)));
@@ -1944,25 +2505,40 @@ namespace MoSim.Showcase
             foreach (var (at, peak, decay) in _flashes)
             {
                 if (t < at) continue;
-                float hold = at == B(40) || at == B(46) ? 0.3f : 0.02f;
-                flash = Mathf.Max(flash, peak * (1f - Mathf.Clamp01((t - at - hold) / decay)));
+                flash = Mathf.Max(flash, peak * (1f - Mathf.Clamp01((t - at - 0.02f) / decay)));
             }
             SetAlpha(_flash, flash);
 
+            float y1 = 0f, y2 = 0f, s1 = 1f, s2 = 1f;
+            foreach (var w in YeahWords)
+            {
+                float outAt = w[1] + 0.55f;
+                if (t < w[0] || t > outAt + 0.25f) continue;
+                float o = 1f - Mathf.Clamp01((t - outAt) / 0.25f);
+                y1 = Mathf.Clamp01((t - w[0]) / 0.04f) * o;
+                y2 = Mathf.Clamp01((t - w[1]) / 0.04f) * o;
+                s1 = Mathf.Lerp(1.35f, 1f, EaseOutCubic((t - w[0]) / 0.16f));
+                s2 = Mathf.Lerp(1.35f, 1f, EaseOutCubic((t - w[1]) / 0.16f));
+            }
+            SetAlpha(_yeah1, y1);
+            SetAlpha(_yeah2, y2);
+            _yeah1.rectTransform.localScale = Vector3.one * s1;
+            _yeah2.rectTransform.localScale = Vector3.one * s2;
+
             // Title sequence
-            bool titleOn = t >= 0.35f && t < B(8);
+            bool titleOn = t >= 0.35f && t < _drop;
             if (_title.Root.activeSelf != titleOn) _title.Root.SetActive(titleOn);
             if (titleOn)
             {
                 _title.Elements[0].Group.alpha = 0f; // no opening text: the video just fades in
 
-                float main = EaseOutCubic(Mathf.Clamp01((t - B(5)) / 0.9f));
-                float mainOut = Mathf.Clamp01((B(8) - 0.05f - t) / 0.12f);
+                float main = EaseOutCubic(Mathf.Clamp01((t - _titleIn) / 0.9f));
+                float mainOut = Mathf.Clamp01((_drop - 0.05f - t) / 0.12f);
                 _title.Elements[1].Group.alpha = main * mainOut;
                 _tiMain.characterSpacing = Mathf.Lerp(70f, 10f, main);
-                _title.Elements[1].Rect.localScale = Vector3.one * Mathf.Lerp(1.08f, 1f, main) * Mathf.Lerp(1f, 1.04f, Mathf.InverseLerp(B(6.5f), B(8), t));
+                _title.Elements[1].Rect.localScale = Vector3.one * Mathf.Lerp(1.08f, 1f, main) * Mathf.Lerp(1f, 1.04f, Mathf.InverseLerp(_swell, _drop, t));
 
-                float sub = EaseOutCubic(Mathf.Clamp01((t - B(5) - 0.45f) / 0.7f));
+                float sub = EaseOutCubic(Mathf.Clamp01((t - _titleIn - 0.45f) / 0.7f));
                 _title.Elements[2].Group.alpha = sub * mainOut;
                 _tiSub.characterSpacing = Mathf.Lerp(80f, 42f, sub);
             }
@@ -1983,7 +2559,7 @@ namespace MoSim.Showcase
             if (endOn)
             {
                 float lt = t - EndCardStart;
-                SetAlpha(_ecDim, Mathf.Lerp(0f, 0.6f, Smooth(Mathf.Clamp01(lt / 1.0f))));
+                SetAlpha(_ecDim, Mathf.Lerp(0f, 0.68f, Smooth(Mathf.Clamp01(lt / 1.0f))));
                 foreach (var el in _endCard.Elements)
                 {
                     float a = EaseOutCubic(Mathf.Clamp01((lt - el.Delay) / 0.7f));
@@ -2019,13 +2595,13 @@ namespace MoSim.Showcase
         {
             RestoreTime();
             if (_disabledBrain != null) _disabledBrain.enabled = true;
-            if (_cam != null) _cam.fieldOfView = _camOriginalFov;
+            if (_cam != null) { _cam.fieldOfView = _camOriginalFov; _cam.nearClipPlane = _camOriginalNear; }
             if (_camData != null) _camData.renderPostProcessing = _camDataHadPost;
             if (_gameGui != null) _gameGui.SetActive(_gameGuiWasActive);
             if (_uiRoot != null) Destroy(_uiRoot);
             if (_volumeGo != null) Destroy(_volumeGo);
             if (_profile != null) Destroy(_profile);
-            DespawnAll();
+            DespawnAll(includeStaged: true);
         }
     }
 }

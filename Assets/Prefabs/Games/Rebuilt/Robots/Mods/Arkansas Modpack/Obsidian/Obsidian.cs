@@ -8,6 +8,7 @@ using RobotFramework.Components;
 using RobotFramework.Controllers.Drivetrain;
 using RobotFramework.Controllers.PidSystems;
 using RobotFramework.Enums;
+using RobotFramework.Interfaces;
 using UnityEngine;
 
 // FRC 5454 Obsidian: turret shooter with an adjustable hood, pivoting over-the-bumper intake (3937-style deploy,
@@ -71,6 +72,10 @@ public class Obsidian : RebuiltTurretRobot
     [SerializeField] private float agitateBackoffDistance = 1.5f;
     [SerializeField] private float agitateHalfPeriod = 0.4f;
     [SerializeField] private float agitateRollerDivider = 4f;
+    [Tooltip("While shooting without intaking, the intake's top roller keeps turning inward at its rpm / agitateRollerDivider (the " +
+             "other intake rollers stop), so fuel left at the intake mouth under it is pulled into the hopper instead " +
+             "of sitting there.")]
+    [SerializeField] private bool spinTopRollerWhileShooting = true;
 
     [Header("Spindexer Values")]
     [SerializeField] private float spindexerReverseRpm = -1000f;
@@ -313,6 +318,9 @@ public class Obsidian : RebuiltTurretRobot
                 // roller cores too: with the intake stowed 12" the folded ramp arms sit on Spindexer Roller (8)'s core,
                 // which wedged the ramp and stopped the intake deploying
                 if (!passThrough && b.GetComponentInParent<InteractionRoller>() != null) passThrough = true;
+                // fuel-only guide plates (ObsidianSetup's "Fuel Deflector (...)") sit right where the folding ramp
+                // passes as the intake strokes in; solid to the ramp they caught it and stalled the agitation
+                if (!passThrough && b.name.StartsWith("Fuel Deflector")) passThrough = true;
                     if (!passThrough && rampIgnoreParts != null)
                         foreach (var ign in rampIgnoreParts)
                             if (ign != null && b.transform.IsChildOf(ign)) { passThrough = true; break; }
@@ -529,6 +537,7 @@ public class Obsidian : RebuiltTurretRobot
         {
             if (OuttakeHeld) intakeRollers.FlipRpm();
             else if (_agitating) intakeRollers.DivideSpeed(agitateRollerDivider);
+            else if (spinTopRollerWhileShooting) StopIntakeRollersButTop();
             else intakeRollers.Stop();
         }
         SpinUpAndHold();
@@ -629,6 +638,39 @@ public class Obsidian : RebuiltTurretRobot
             if (_jamSensorHits[i].attachedRigidbody != null && !_jamSensorHits[i].transform.IsChildOf(transform))
                 return true;
         return false;
+    }
+
+    private IRoller[] _intakeRollerParts;
+    private IRoller _topIntakeRoller;
+
+    /// <summary>Stops every intake roller but the highest one (robot-local), which turns inward (as when intaking)
+    /// at its Inspector rpm divided by agitateRollerDivider.</summary>
+    private void StopIntakeRollersButTop()
+    {
+        if (_intakeRollerParts == null)
+        {
+            var parts = new List<IRoller>();
+            for (int i = 0; i < 16; i++)
+            {
+                try { parts.Add(intakeRollers.GetRoller(i).Value); }
+                catch (System.IndexOutOfRangeException) { break; }
+            }
+            _intakeRollerParts = parts.ToArray();
+            float best = float.NegativeInfinity;
+            foreach (var r in _intakeRollerParts)
+            {
+                if (!(r is Component c)) continue;
+                float y = transform.InverseTransformPoint(c.transform.position).y;
+                if (y > best) { best = y; _topIntakeRoller = r; }
+            }
+        }
+        // the top roller turns at the agitation speed, not full: at full speed it packed fuel into the arm's path
+        foreach (var r in _intakeRollerParts)
+        {
+            if (r == null) continue;
+            if (r == _topIntakeRoller) r.DivideSpeed(Mathf.Max(1f, agitateRollerDivider));
+            else r.Stop();
+        }
     }
 
     private void HoldFeeders()

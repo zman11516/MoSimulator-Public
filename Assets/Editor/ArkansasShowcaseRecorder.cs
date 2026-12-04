@@ -29,12 +29,15 @@ namespace MoSim.EditorTools
         private const string MusicPath = "Assets/Universe Sounds Free Pack/Music/Battle Music.mp3";
         // Drop a song (mp3/wav/ogg) into this folder and it is used instead of Battle Music.
         private const string CustomMusicFolder = "Assets/Showcase/Music";
+        // The second edit, cut to Vivaldi's "Winter" (guitar version): its track lives in its own folder.
+        private const string VivaldiMusicFolder = "Assets/Showcase/MusicVivaldi";
+        private const string TrackKey = "MoSim.ArkansasShowcase.Track";
 
-        private static AudioClip LoadMusic()
+        private static AudioClip LoadMusic(string folder)
         {
-            if (AssetDatabase.IsValidFolder(CustomMusicFolder))
+            if (AssetDatabase.IsValidFolder(folder))
             {
-                foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { CustomMusicFolder }))
+                foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { folder }))
                 {
                     var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(guid));
                     if (clip != null)
@@ -62,7 +65,12 @@ namespace MoSim.EditorTools
         [MenuItem("Tools/Modding/Arkansas/Record Showcase Clip")]
         public static void RunMenu() => Run();
 
-        public static string Run()
+        [MenuItem("Tools/Modding/Arkansas/Record Showcase Clip (Vivaldi Winter)")]
+        public static void RunVivaldiMenu() => Run(ArkansasShowcaseDirector.Soundtrack.VivaldiWinter);
+
+        public static string Run() => Run(ArkansasShowcaseDirector.Soundtrack.ThisIsNew);
+
+        public static string Run(ArkansasShowcaseDirector.Soundtrack track)
         {
             if (EditorApplication.isPlaying)
                 return "Already in Play Mode; stop Play Mode first.";
@@ -76,6 +84,7 @@ namespace MoSim.EditorTools
             }
 
             SessionState.SetBool(PendingKey, true);
+            SessionState.SetInt(TrackKey, (int)track);
             EditorApplication.delayCall += () => { EditorApplication.isPlaying = true; };
             return "Starting Rebuilt showcase & recording...";
         }
@@ -115,7 +124,9 @@ namespace MoSim.EditorTools
             _director.FuelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FuelPrefabPath);
             _director.Font = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(FontPath);
             _director.LogoSprite = AssetDatabase.LoadAssetAtPath<Sprite>(LogoPath);
-            if (IncludeMusic) _director.Music = LoadMusic();
+            _director.Track = (ArkansasShowcaseDirector.Soundtrack)SessionState.GetInt(TrackKey, 0);
+            bool vivaldi = _director.Track == ArkansasShowcaseDirector.Soundtrack.VivaldiWinter;
+            if (IncludeMusic) _director.Music = LoadMusic(vivaldi ? VivaldiMusicFolder : CustomMusicFolder);
             _active = true;
             _recordingStarted = false;
         }
@@ -145,7 +156,8 @@ namespace MoSim.EditorTools
             var projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
             var recordingsDir = Path.Combine(projectRoot, "Recordings");
             Directory.CreateDirectory(recordingsDir);
-            _outputFileBase = Path.Combine(recordingsDir, "ArkansasReveal");
+            _outputFileBase = Path.Combine(recordingsDir,
+                _director.Track == ArkansasShowcaseDirector.Soundtrack.VivaldiWinter ? "ArkansasReveal_Vivaldi" : "ArkansasReveal");
 
             var controllerSettings = ScriptableObject.CreateInstance<RecorderControllerSettings>();
             var movieSettings = ScriptableObject.CreateInstance<MovieRecorderSettings>();
@@ -224,6 +236,53 @@ namespace MoSim.EditorTools
             }
 
             return sb.ToString();
+        }
+
+        // Lists every solid collider in and around Obsidian's hopper (prefab-local), to locate the spot where fuel
+        // wedges at the intake end. Written to Logs/ObsidianHopperColliders.txt and the console.
+        [MenuItem("Tools/Modding/Arkansas/Log Obsidian Hopper Colliders")]
+        public static void LogObsidianHopperColliders()
+        {
+            var root = PrefabUtility.LoadPrefabContents(ObsidianPrefabPath);
+            try
+            {
+                var sb = new StringBuilder("Obsidian colliders in x -0.40..0.40, y 0.05..0.70, z -0.30..0.65 (prefab-local)\n");
+                var tr = root.transform;
+                foreach (var c in root.GetComponentsInChildren<Collider>(true))
+                {
+                    if (c.isTrigger) continue;
+                    var b = c.bounds;
+                    Vector3 lo = Vector3.positiveInfinity, hi = Vector3.negativeInfinity;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                        var l = tr.InverseTransformPoint(corner);
+                        lo = Vector3.Min(lo, l);
+                        hi = Vector3.Max(hi, l);
+                    }
+                    if (hi.x < -0.40f || lo.x > 0.40f || hi.y < 0.05f || lo.y > 0.70f || hi.z < -0.30f || lo.z > 0.65f) continue;
+                    string path = AnimationUtility.CalculateTransformPath(c.transform, tr);
+                    string shape = c switch
+                    {
+                        BoxCollider bc => $"box c{bc.center:F3} s{bc.size:F3}",
+                        SphereCollider sc => $"sphere r{sc.radius:F3}",
+                        CapsuleCollider cc => $"capsule r{cc.radius:F3} h{cc.height:F3}",
+                        MeshCollider mc => $"mesh {(mc.sharedMesh ? mc.sharedMesh.name : "none")} convex={mc.convex}",
+                        _ => c.GetType().Name
+                    };
+                    var mat = c.sharedMaterial;
+                    sb.AppendLine($"{path} | {shape} | local min {lo:F3} max {hi:F3} | mat {(mat ? $"{mat.name} f{mat.dynamicFriction:F2}" : "default")} | layer {LayerMask.LayerToName(c.gameObject.layer)}");
+                }
+                var projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+                Directory.CreateDirectory(Path.Combine(projectRoot, "Logs"));
+                var file = Path.Combine(projectRoot, "Logs", "ObsidianHopperColliders.txt");
+                File.WriteAllText(file, sb.ToString());
+                Debug.Log($"[ArkansasShowcase] Obsidian hopper colliders written to {file}");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
         }
 
         public static string InspectClimb()

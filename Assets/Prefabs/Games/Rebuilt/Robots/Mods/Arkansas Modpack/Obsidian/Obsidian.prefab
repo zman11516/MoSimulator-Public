@@ -1032,8 +1032,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0d77fda6c744f14aa8a835839b87a13, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  radius: 2
-  length: 2
+  radius: 3.5
+  length: 1.5
   useBeltMode: 0
   beltLength: 10
   maxSquish: 3.5
@@ -6184,6 +6184,7 @@ GameObject:
   - component: {fileID: 8955522413067655521}
   - component: {fileID: 3950594513932525712}
   - component: {fileID: 6028882350088913189}
+  - component: {fileID: 6334016028548610873}
   m_Layer: 0
   m_Name: Cover
   m_TagString: Untagged
@@ -6200,7 +6201,7 @@ Transform:
   m_GameObject: {fileID: 841523234856849137}
   serializedVersion: 2
   m_LocalRotation: {x: 0.8354152, y: -0, z: -0, w: 0.54961944}
-  m_LocalPosition: {x: 0.1439, y: -0.12629999, z: -0.1672}
+  m_LocalPosition: {x: 0.0845, y: -0.1263, z: -0.1672}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6258,6 +6259,27 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &6334016028548610873
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 841523234856849137}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.6223, y: 0.048856594, z: 0.103165485}
+  m_Center: {x: -0.08680803, y: -0.024578303, z: 0.039648294}
 --- !u!1 &848988846793403040
 GameObject:
   m_ObjectHideFlags: 0
@@ -7480,6 +7502,7 @@ Transform:
   - {fileID: 8749505444907781067}
   - {fileID: 8885656694523214600}
   - {fileID: 543406469116968397}
+  - {fileID: 7091429469484808130}
   m_Father: {fileID: 5327492746539632871}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1017415716704122899
@@ -20549,6 +20572,7 @@ GameObject:
   - component: {fileID: 1359156705640508452}
   - component: {fileID: 7644221435674536977}
   - component: {fileID: 8773043624069861579}
+  - component: {fileID: 6492359888811901027}
   m_Layer: 0
   m_Name: NEO 2.0 Brushless Motor.001
   m_TagString: Untagged
@@ -20626,6 +20650,27 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &6492359888811901027
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2729615031359743440}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.06315743, y: 0.1230002, z: 0.056636225}
+  m_Center: {x: -0.0017115921, y: 0.0700065, z: -0.0000016056001}
 --- !u!1 &2731587744247412112
 GameObject:
   m_ObjectHideFlags: 0
@@ -39486,6 +39531,59 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &5310665709071946959
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7091429469484808130}
+  - component: {fileID: 2103939156385246278}
+  m_Layer: 0
+  m_Name: Fuel Deflector (motor pocket)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7091429469484808130
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5310665709071946959}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.9581357, y: -0.28631455, z: 0.000000041881442, w: 0.000000012515209}
+  m_LocalPosition: {x: -0.25539622, y: -0.26066434, z: -0.15237248}
+  m_LocalScale: {x: 1, y: 1, z: 0.9999999}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6928842393874316570}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &2103939156385246278
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5310665709071946959}
+  m_Material: {fileID: 13400000, guid: 7753f476d8594a0498685718bfc29b13, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.1913766, y: 0.02, z: 0.114999995}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &5333815838785180904
 GameObject:
   m_ObjectHideFlags: 0

@@ -1447,6 +1447,58 @@ namespace MoSim.EditorTools
             finally { if (batch) PrefabUtility.UnloadPrefabContents(root); }
         }
 
+        // Fuel wedged in the pocket over the left drive motor (NEO) behind the intake cover: balls settle on the
+        // motor and the cover's edge (robot-local about x -0.14..-0.24, y 0.27, z 0.15..0.22), where nothing moves them
+        // and the channel past the motor leads nowhere. A frictionless plate sloping down toward the middle fills
+        // the pocket so a ball landing there rolls into the channel with the rest. Found with the showcase's stuck-ball
+        // log and Tools/Modding/Arkansas/Log Obsidian Hopper Colliders. Safe to run again: it replaces its own plate.
+        [MenuItem("Tools/Modding/Obsidian: Add Motor Pocket Fuel Deflector")]
+        static void AddMotorPocketDeflectorMenu() => Debug.Log("[ObsidianSetup]\n" + AddMotorPocketDeflector());
+
+        const string DeflectorName = "Fuel Deflector (motor pocket)";
+
+        public static string AddMotorPocketDeflector()
+        {
+            var root = PrefabUtility.LoadPrefabContents(PrefabPath);
+            try
+            {
+                var cover = root.transform.Find("Intake/Cover");
+                if (cover == null) return "ERROR Intake/Cover not found in " + PrefabPath;
+                var mat = AssetDatabase.LoadAssetAtPath<PhysicMaterial>("Assets/Materials/PhysicsMaterials/NoFriction.physicMaterial");
+                if (mat == null) return "ERROR NoFriction physic material not found";
+
+                foreach (var old in root.GetComponentsInChildren<Transform>(true).Where(t => t.name == DeflectorName).ToList())
+                    Object.DestroyImmediate(old.gameObject);
+
+                // Top face slopes from (x -0.33, y 0.32) at the side wall down to (x -0.17, y 0.215) past the motor's
+                // inner edge, 33 deg. It spans z 0.095..0.21: clear of the turret (z < 0.089 up there) and the intake
+                // arm's rollers (z > 0.219), and it stays with the chassis by living beside the cover.
+                Vector2 hi = new Vector2(-0.33f, 0.32f), lo = new Vector2(-0.17f, 0.215f);
+                Vector2 along = (lo - hi).normalized;
+                Vector2 normal = new Vector2(-along.y, along.x); // up and toward +x
+                const float thick = 0.02f, zMin = 0.095f, zMax = 0.21f;
+                Vector2 mid = (hi + lo) * 0.5f - normal * (thick * 0.5f);
+                float angle = Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg;
+
+                var go = new GameObject(DeflectorName);
+                go.layer = cover.gameObject.layer;
+                go.transform.SetParent(root.transform, false);
+                go.transform.localPosition = new Vector3(mid.x, mid.y, (zMin + zMax) * 0.5f);
+                go.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+                go.transform.SetParent(cover.parent, true);
+                var box = go.AddComponent<BoxCollider>();
+                box.size = new Vector3((lo - hi).magnitude, thick, zMax - zMin);
+                box.sharedMaterial = mat;
+
+                var body = go.GetComponentInParent<Rigidbody>();
+                PrefabUtility.SaveAsPrefabAsset(root, PrefabPath, out bool saved);
+                return (saved ? "SAVED " + PrefabPath : "ERROR save failed") +
+                       $"\nAdded '{DeflectorName}' under {cover.parent.name} (body {(body ? body.name : "none")}): " +
+                       $"{box.size.x:F3} x {box.size.z:F3} m plate, {-angle:F0} deg down toward the middle";
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+
         [MenuItem("Tools/Modding/Obsidian: Rebuild MainMenu & SpawnSelect Prefabs")]
         static void RebuildMenuAndSpawnPrefabsMenu() => Debug.Log("[ObsidianSetup]\n" + RebuildMenuAndSpawnPrefabs());
 
