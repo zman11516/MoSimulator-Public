@@ -44740,7 +44740,7 @@ MonoBehaviour:
   netHeight: 0.31315103
   restLengthScale: 0.5
   subSteps: 3
-  stretchCompliance: 0.005
+  stretchCompliance: 0.01
   shearCompliance: 0.001
   bendCompliance: 0.005
   damping: 0.3
@@ -67508,7 +67508,7 @@ MonoBehaviour:
     Max: 4
     Isaturation: 0
   climberPid:
-    kP: 15
+    kP: 6
     kI: 0.05
     kD: 0.5
     Max: 5
@@ -67606,11 +67606,12 @@ MonoBehaviour:
   intakePrefabDistance: -11.5
   intakeMaxForce: 300
   agitateWhileShooting: 1
-  agitateDelay: 1.5
+  agitateDelay: 1
   agitateStepDistance: -1.5
-  agitateBackoffDistance: 1.5
+  agitateBackoffDistance: 1
   agitateHalfPeriod: 0.4
   agitateRollerDivider: 4
+  spinTopRollerWhileShooting: 1
   spindexerReverseRpm: -1000
   hopperInfeedRoller: {fileID: 0}
   hopperInfeedHoldRpm: 3500
