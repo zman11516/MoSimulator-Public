@@ -73,6 +73,9 @@ public class BombSquad : RebuiltRobotBase
     // the raised arm is taller than the trench bar: no agitating within this many m of the trench
     [SerializeField] private float trenchClearDistance = 1f;
     [SerializeField] private float intakeMaxTorque = 400f;       // N*m cap so the intake stalls on trapped fuel instead of lifting the robot
+    // N*m cap while folding in (stowing): enough to lift the 2 kg arm (~8 N*m of gravity), low enough that it stalls on
+    // fuel in its way instead of crushing it, then finishes stowing once the fuel moves. 0 = no cap
+    [SerializeField] private float intakeStowMaxTorque = 40f;
 
     [Header("Roller speeds (sign = direction)")]
     [SerializeField] private float intakeRpm = -3000f;          // the Fuel Deflector over the intake turns lifted fuel into the hopper
@@ -120,6 +123,9 @@ public class BombSquad : RebuiltRobotBase
     private float _nextDebug;
 
     private bool ShootHeld => OuttakeAction || ManualShoot || AutoPass;
+    // Same mappings as 5454 Obsidian: Robot Special is the outtake (the intake rollers reverse, and when not shooting
+    // the roller bed too, with the kicker stopped); Robot Special 2 brings the intake in, like Stow.
+    private bool OuttakeHeld => RobotSpecial;
 
     protected override void Init()
     {
@@ -174,7 +180,7 @@ public class BombSquad : RebuiltRobotBase
     private void Intake()
     {
         if (IntakeAction) _intakeDeployed = true;
-        if (StowAction) _intakeDeployed = false;
+        if (StowAction || RobotSpecial2) _intakeDeployed = false;
 
         bool shoot = ShootHeld;
         if (shoot && !_wasShooting) _shootStart = Time.time;
@@ -191,17 +197,21 @@ public class BombSquad : RebuiltRobotBase
             _intakeTarget = _intakeDeployed ? intakeDeployedAngle : intakeStowedAngle;
         }
 
-        if (IntakeAction || (_intakeDeployed && (_agitating || shoot))) intakeRollers.SetRpm(intakeRpm);
-        else if (_intakeDeployed) intakeRollers.SetRpm(intakeHoldRpm);
-        else intakeRollers.SetRpm(0f);
+        // outtake wins over intake
+        if (OuttakeHeld) intakeRollers.SetRpm(-intakeRpm);
+        else if (IntakeAction || (_intakeDeployed && (_agitating || shoot))) intakeRollers.SetRpm(intakeRpm);
+        // deployed, folding in or folded: keep turning in slowly so fuel at the mouth is swept in rather than pinched
+        else intakeRollers.SetRpm(intakeHoldRpm);
 
         if (_intakeEntranceBlocker != null) _intakeEntranceBlocker.enabled = _agitating;
     }
 
     private void Hopper()
     {
-        // the bed runs toward the shooter while intaking or shooting, otherwise backs fuel off the throat slightly
-        if (ShootHeld && Aligned()) rollerBed.SetRpm(rollerBedRpm);
+        // the bed runs toward the shooter while intaking or shooting, otherwise backs fuel off the throat slightly.
+        // Outtaking while not shooting runs it backward so fuel goes out the front; while shooting it keeps feeding.
+        if (OuttakeHeld && !ShootHeld) rollerBed.SetRpm(-rollerBedRpm);
+        else if (ShootHeld && Aligned()) rollerBed.SetRpm(rollerBedRpm);
         else if (IntakeAction) rollerBed.SetRpm(rollerBedRpm);
         else rollerBed.SetRpm(ShootHeld ? 0f : rollerBedReverseRpm);
     }
@@ -279,7 +289,7 @@ public class BombSquad : RebuiltRobotBase
         if (!ShootHeld)
         {
             flywheel.SetRpm(0f);
-            kicker.SetRpm(kickerIdleRpm);
+            kicker.SetRpm(OuttakeHeld ? 0f : kickerIdleRpm);
             _hoodTarget = 0f;   // CAD pose: lowest, fits under the trench
             DebugState();
             return;
@@ -324,7 +334,10 @@ public class BombSquad : RebuiltRobotBase
         if (_intakeCfg != null && enabled)
         {
             var drive = _intakeCfg.angularXDrive;
-            drive.maximumForce = _agitating && intakeMaxTorque > 0f ? intakeMaxTorque : Mathf.Infinity;
+            float cap = Mathf.Infinity;
+            if (_agitating && intakeMaxTorque > 0f) cap = intakeMaxTorque;
+            else if (!_intakeDeployed && intakeStowMaxTorque > 0f) cap = intakeStowMaxTorque;
+            drive.maximumForce = cap;
             _intakeCfg.angularXDrive = drive;
         }
         hoodJoint.SetTargetAngle(_hoodTarget).withAxis(JointAxis.X).useCustomStartingOffset(0f).flipDirection();

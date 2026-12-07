@@ -71,6 +71,8 @@ public class Obsidian : RebuiltTurretRobot
     [Tooltip("Inches each out-stroke backs off from the in-stroke before it.")]
     [SerializeField] private float agitateBackoffDistance = 1.5f;
     [SerializeField] private float agitateHalfPeriod = 0.4f;
+    [Tooltip("Agitation starts from wherever the arm is; if it's within this many inches of stowed, it doesn't agitate.")]
+    [SerializeField] private float agitateStowedTolerance = 1f;
     [SerializeField] private float agitateRollerDivider = 4f;
     [Tooltip("While shooting without intaking, the intake's top roller keeps turning inward at its rpm / agitateRollerDivider (the " +
              "other intake rollers stop), so fuel left at the intake mouth under it is pulled into the hopper instead " +
@@ -157,6 +159,8 @@ public class Obsidian : RebuiltTurretRobot
     private bool _agitateUp;
     private float _agitateSwitch;
     private int _agitateStroke;
+    private bool _agitateChecked;
+    private float _agitateOrigin;
 
 
     private readonly Dictionary<Rigidbody, float> _exitHold = new Dictionary<Rigidbody, float>();
@@ -374,8 +378,31 @@ public class Obsidian : RebuiltTurretRobot
         if (shoot && !_wasShooting) _shootStart = Time.time;
         _wasShooting = shoot;
 
-        _agitating = agitateWhileShooting && shoot && !IntakeAction && _intakeDeployed &&
-                     Time.time - _shootStart >= agitateDelay && !NearTrench();
+        float lo = Mathf.Min(intakeDeployedDistance, intakeStowedDistance);
+        float hi = Mathf.Max(intakeDeployedDistance, intakeStowedDistance);
+
+        // Agitation doesn't care whether Intake was pressed: once the delay passes it checks where the arm
+        // physically is. Stowed -> do nothing for this shot. Anywhere else -> stroke deeper from that spot.
+        bool wantAgitate = agitateWhileShooting && shoot && !IntakeAction &&
+                           Time.time - _shootStart >= agitateDelay && !NearTrench();
+        if (!wantAgitate)
+        {
+            _agitateChecked = false;
+            _agitating = false;
+        }
+        else if (!_agitateChecked)
+        {
+            _agitateChecked = true;
+            float pos = Mathf.Clamp(IntakePosition(), lo, hi);
+            _agitating = Mathf.Abs(pos - intakeStowedDistance) > agitateStowedTolerance;
+            // the arm is out, so treat it as deployed: after the shot it goes back out instead of stowing
+            if (_agitating) _intakeDeployed = true;
+            _agitateOrigin = pos;
+            _agitateUp = false;
+            _agitateStroke = 0;
+            _agitateSwitch = 0f;
+        }
+
         if (_agitating)
         {
             if (Time.time >= _agitateSwitch)
@@ -385,11 +412,9 @@ public class Obsidian : RebuiltTurretRobot
                 _agitateSwitch = Time.time + agitateHalfPeriod;
             }
 
-            // In-stroke k reaches k * step past deployed; the out-stroke backs off from it. Both are clamped
-            // between deployed and stowed, so once an in-stroke reaches stowed the arm stays there.
-            float lo = Mathf.Min(intakeDeployedDistance, intakeStowedDistance);
-            float hi = Mathf.Max(intakeDeployedDistance, intakeStowedDistance);
-            float inStroke = Mathf.Clamp(intakeDeployedDistance + agitateStepDistance * _agitateStroke, lo, hi);
+            // In-stroke k reaches k * step past where the arm was when agitation started; the out-stroke backs off
+            // from it. Both are clamped between deployed and stowed, so once an in-stroke reaches stowed the arm stays there.
+            float inStroke = Mathf.Clamp(_agitateOrigin + agitateStepDistance * _agitateStroke, lo, hi);
             bool fullyIn = Mathf.Approximately(inStroke, intakeStowedDistance);
             float backoffDir = Mathf.Sign(intakeDeployedDistance - intakeStowedDistance);
             float outStroke = Mathf.Clamp(inStroke + backoffDir * Mathf.Abs(agitateBackoffDistance), lo, hi);
@@ -401,6 +426,14 @@ public class Obsidian : RebuiltTurretRobot
             _agitateStroke = 0;
             _intakeTarget = _intakeDeployed ? intakeDeployedDistance : intakeStowedDistance;
         }
+    }
+
+    /// <summary>The arm's actual slide position, in the same inches as intakeDeployedDistance / intakeStowedDistance
+    /// (GenericJoint measures localPosition.z from the prefab pose, which sits at intakePrefabDistance).</summary>
+    private float IntakePosition()
+    {
+        if (intakeJoint == null) return _intakeTarget;
+        return (intakeJoint.transform.localPosition.z - intakeJoint._startingPosition.z) * 39.37008f + intakePrefabDistance;
     }
 
     private void Climber()

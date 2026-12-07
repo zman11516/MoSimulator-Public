@@ -47081,9 +47081,9 @@ MonoBehaviour:
   useAuthoredRestShape: 1
   netWidth: 0.67
   netHeight: 0.43
-  restLengthScale: 1
+  restLengthScale: 1.2
   subSteps: 6
-  stretchCompliance: 0.1
+  stretchCompliance: 0.2
   shearCompliance: 0.0001
   bendCompliance: 0.01
   damping: 0.25
