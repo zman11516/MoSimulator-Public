@@ -177,6 +177,9 @@ namespace MoSim.EditorTools
                     if (!EditorApplication.isPlaying) EditorApplication.isPlaying = false;
                     RestoreErrorPause();
                     result = "Cancelled the pending run"; break;
+                case "play":   // normal Play start (scene's own robot and preloads), no mapper run
+                    EditorApplication.isPlaying = true;
+                    result = "Entering Play Mode"; break;
                 case "exitplay":
                     EditorApplication.isPlaying = false;
                     result = "Exiting Play Mode"; break;

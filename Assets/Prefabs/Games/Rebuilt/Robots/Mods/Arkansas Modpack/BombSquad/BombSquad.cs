@@ -82,7 +82,13 @@ public class BombSquad : RebuiltRobotBase
     [SerializeField] private float intakeHoldRpm = -600f;       // deployed but not intaking: keeps fuel from rolling out
     [SerializeField] private float rollerBedRpm = -2500f;       // toward the shooter
     [SerializeField] private float rollerBedReverseRpm = 50f;   // not shooting: gently nudges fuel away from the throat
-    [SerializeField] private float kickerRpm = 2500f;
+    // Like 1678's hood rollers: while feeding, the kicker follows the flywheel, kicker rpm = sign * flywheel rpm /
+    // reduction, kept between kickerMinRpm and kickerMaxRpm, so a faster (longer) shot also feeds faster.
+    // Passing skips kickerMaxRpm (min still applies). 1.5 = 2000 rpm at a 3000 rpm shot; higher = slower kicker
+    [SerializeField] private float kickerSign = -1f;
+    [SerializeField, Min(0.01f)] private float kickerRpmReduction = 1.5f;
+    [SerializeField, Min(0f)] private float kickerMinRpm = 1750f;   // magnitudes; kickerSign sets the direction
+    [SerializeField, Min(0f)] private float kickerMaxRpm = 2500f;   // hub shots only, not passes
     [SerializeField] private float kickerIdleRpm = 500f;        // not shooting: kickers keep turning slowly
     [SerializeField] private float flywheelSign = -1f;          // flywheel rpm = sign * interpolated rpm
     [SerializeField] private float manualShooterRpm = 3000f;
@@ -309,8 +315,17 @@ public class BombSquad : RebuiltRobotBase
         _hoodTarget = NearTrench() ? hoodMinAngle : Mathf.Clamp(hood, hoodMinAngle, hoodMaxAngle);
 
         bool feed = Aligned();
-        kicker.SetRpm(feed ? kickerRpm : 0f);
+        kicker.SetRpm(feed ? GetKickerRpm(rpm) : 0f);
         DebugState();
+    }
+
+    // same shape as 1678's GetHoodRpm: the kicker scales with the (unsigned) flywheel rpm, at least kickerMinRpm;
+    // hub shots are also capped at kickerMaxRpm, passes are not
+    private float GetKickerRpm(float shooterRpm)
+    {
+        float k = Mathf.Max(kickerMinRpm, shooterRpm / kickerRpmReduction);
+        if (!_passing) k = Mathf.Min(k, Mathf.Max(kickerMinRpm, kickerMaxRpm));
+        return kickerSign * k;
     }
 
     private void UpdateJoints()
