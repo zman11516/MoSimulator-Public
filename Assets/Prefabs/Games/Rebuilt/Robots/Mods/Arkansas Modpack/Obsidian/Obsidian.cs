@@ -402,7 +402,9 @@ public class Obsidian : RebuiltTurretRobot
 
         // Agitation doesn't care whether Intake was pressed: once the delay passes it checks where the arm
         // physically is. Stowed -> do nothing for this shot. Anywhere else -> stroke deeper from that spot.
-        bool wantAgitate = agitateWhileShooting && shoot && !IntakeAction &&
+        // no agitating while outtaking: the reversed intake rollers push fuel out the front, so stroking the arm to
+        // pull fuel into the hopper would fight them
+        bool wantAgitate = agitateWhileShooting && shoot && !IntakeAction && !OuttakeHeld &&
                            Time.time - _shootStart >= agitateDelay && !NearTrench();
         if (!wantAgitate)
         {
@@ -584,6 +586,8 @@ public class Obsidian : RebuiltTurretRobot
 
     protected override void IntakingAndShooting()
     {
+        // outtake wins over intake: reverse the intake rollers while the spindexer keeps feeding the shooter
+        if (OuttakeHeld && intakeRollers != null) intakeRollers.FlipRpm();
         SpinUpAndHold();
     }
 
