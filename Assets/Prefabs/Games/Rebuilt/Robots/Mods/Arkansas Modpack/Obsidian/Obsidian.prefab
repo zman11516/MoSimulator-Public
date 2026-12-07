@@ -48779,7 +48779,7 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3500
+  rpm: -3500
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 15

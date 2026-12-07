@@ -799,9 +799,14 @@ namespace MoSim.EditorTools
 
                 if (r.name == "Kicker Roller")
                 {
-                    Vector3 toCenter = new Vector3(-0.140f - pos.x, 0f, 0f);
-                    Vector3 vel = Vector3.Cross(axis * Mathf.Sign(rpmP.floatValue == 0 ? 1 : rpmP.floatValue), toCenter);
-                    if (vel.y < 0f)
+                    // Floor rollers (below the chute) carry fuel on their top surface, which has to move toward the
+                    // chute (-x). Judging them by the side facing the chute center reversed the one at x -0.066:
+                    // its top pushed fuel back into the hopper against the kicker rollers above it.
+                    float dirSign = Mathf.Sign(rpmP.floatValue == 0 ? 1 : rpmP.floatValue);
+                    bool floorRoller = pos.y < 0.16f;
+                    Vector3 contact = floorRoller ? Vector3.up : new Vector3(-0.140f - pos.x, 0f, 0f);
+                    Vector3 vel = Vector3.Cross(axis * dirSign, contact);
+                    if (floorRoller ? vel.x > 0f : vel.y < 0f)
                     {
                         rpmP.floatValue = -rpmP.floatValue;
                         rso.ApplyModifiedPropertiesWithoutUndo();

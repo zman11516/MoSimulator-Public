@@ -73,6 +73,8 @@ public class Obsidian : RebuiltTurretRobot
     [SerializeField] private float agitateHalfPeriod = 0.4f;
     [Tooltip("Agitation starts from wherever the arm is; if it's within this many inches of stowed, it doesn't agitate.")]
     [SerializeField] private float agitateStowedTolerance = 1f;
+    [Tooltip("Divides the top intake roller's rpm while shooting without agitating (see spinTopRollerWhileShooting). " +
+             "During agitation every intake roller runs at full rpm.")]
     [SerializeField] private float agitateRollerDivider = 4f;
     [Tooltip("While shooting without intaking, the intake's top roller keeps turning inward at its rpm / agitateRollerDivider (the " +
              "other intake rollers stop), so fuel left at the intake mouth under it is pulled into the hopper instead " +
@@ -121,10 +123,19 @@ public class Obsidian : RebuiltTurretRobot
     [SerializeField] private float jamSensorRadius = 0.02f;
     [SerializeField] private float jamDetectSeconds = 0.35f;
     [SerializeField] private float jamReverseSeconds = 0.25f;
+    [Tooltip("Starved feed: while feeding, if no fuel reaches the kicker (neither the stage nor the jam beam break sees " +
+             "one) for starveDetectSeconds and at least starveMinFuel fuel are still in the robot, the kicker and the " +
+             "spindexer run backwards at full speed for starveReverseSeconds to break up the packed hopper (the hopper " +
+             "infeed keeps pulling in). Then feeding resumes.")]
+    [SerializeField] private bool antiStarve = true;
+    [SerializeField] private float starveDetectSeconds = 0.6f;
+    [SerializeField] private float starveReverseSeconds = 0.4f;
+    [SerializeField] private int starveMinFuel = 3;
 
       [Header("Debug")]
-    [Tooltip("While shooting, log feeder state and every fuel that has sat still inside the robot for over a second, " +
-             "with what it is touching.")]
+    [Tooltip("Fuel logger ([Obsidian fuel] in the Console): fuel count in the robot, feeder/intake state, intake arm " +
+             "stalls, and every fuel that has sat still inside the robot for over a second, with what it is touching. " +
+             "Logs when the state changes, and every second while something is stuck. Also logs kicker unjams.")]
     [SerializeField] private bool debugJams;
 
     [Header("Climber Values")]
@@ -160,7 +171,7 @@ public class Obsidian : RebuiltTurretRobot
     private float _agitateSwitch;
     private int _agitateStroke;
     private bool _agitateChecked;
-    private float _agitateOrigin;
+    private float _agitateDeepest;
 
 
     private readonly Dictionary<Rigidbody, float> _exitHold = new Dictionary<Rigidbody, float>();
@@ -260,7 +271,8 @@ public class Obsidian : RebuiltTurretRobot
     protected override void FixedUpdate()
     {
         base.FixedUpdate();
-         }
+        if (debugJams) LogFuel();
+    }
 
     
     private void ConfigureIntakeLimits()
@@ -397,7 +409,7 @@ public class Obsidian : RebuiltTurretRobot
             _agitating = Mathf.Abs(pos - intakeStowedDistance) > agitateStowedTolerance;
             // the arm is out, so treat it as deployed: after the shot it goes back out instead of stowing
             if (_agitating) _intakeDeployed = true;
-            _agitateOrigin = pos;
+            _agitateDeepest = pos;
             _agitateUp = false;
             _agitateStroke = 0;
             _agitateSwitch = 0f;
@@ -412,12 +424,17 @@ public class Obsidian : RebuiltTurretRobot
                 _agitateSwitch = Time.time + agitateHalfPeriod;
             }
 
-            // In-stroke k reaches k * step past where the arm was when agitation started; the out-stroke backs off
-            // from it. Both are clamped between deployed and stowed, so once an in-stroke reaches stowed the arm stays there.
-            float inStroke = Mathf.Clamp(_agitateOrigin + agitateStepDistance * _agitateStroke, lo, hi);
+            // Each in-stroke aims one step past the deepest point the arm has actually reached, not past a target
+            // that keeps advancing on its own. With a full hopper the arm can't move, and a target that ran ahead
+            // (up to fully stowed while the arm sat at deployed) drove it into the pile at full force, packing the
+            // fuel into the spindexer until the feed jammed. Now the arm only ever presses one step's worth and
+            // works in as fuel feeds out; with room to move it strokes exactly as before.
+            float pos = Mathf.Clamp(IntakePosition(), lo, hi);
+            float inward = Mathf.Sign(intakeStowedDistance - intakeDeployedDistance);
+            if ((pos - _agitateDeepest) * inward > 0f) _agitateDeepest = pos;
+            float inStroke = Mathf.Clamp(_agitateDeepest + inward * Mathf.Abs(agitateStepDistance), lo, hi);
             bool fullyIn = Mathf.Approximately(inStroke, intakeStowedDistance);
-            float backoffDir = Mathf.Sign(intakeDeployedDistance - intakeStowedDistance);
-            float outStroke = Mathf.Clamp(inStroke + backoffDir * Mathf.Abs(agitateBackoffDistance), lo, hi);
+            float outStroke = Mathf.Clamp(_agitateDeepest - inward * Mathf.Abs(agitateBackoffDistance), lo, hi);
             _intakeTarget = _agitateUp || fullyIn ? inStroke : outStroke;
         }
         else
@@ -569,7 +586,9 @@ public class Obsidian : RebuiltTurretRobot
         if (intakeRollers != null)
         {
             if (OuttakeHeld) intakeRollers.FlipRpm();
-            else if (_agitating) intakeRollers.DivideSpeed(agitateRollerDivider);
+            // agitating: no override, so every intake roller turns inward at its full Inspector rpm and pulls the
+            // fuel on the arm floor into the hopper as the arm strokes
+            else if (_agitating) { }
             else if (spinTopRollerWhileShooting) StopIntakeRollersButTop();
             else intakeRollers.Stop();
         }
@@ -641,24 +660,66 @@ public class Obsidian : RebuiltTurretRobot
     /// feeding starts an unjam pulse.</summary>
     private void WatchForJam()
     {
-        if (!antiJam || !_feeding) { _jamSensorSince = -1f; return; }
-        if (!FuelAt(jamSensorLocal, jamSensorRadius)) { _jamSensorSince = -1f; return; }
+        // _feeding is false during an unjam pulse, so the starve timer restarts once feeding resumes
+        if (!antiJam || !_feeding) { _jamSensorSince = -1f; _lastKickerFuel = -1f; return; }
+        bool atKicker = FuelAt(jamSensorLocal, jamSensorRadius);
+
+        if (antiStarve)
+        {
+            float now = Time.time;
+            if (_lastKickerFuel < 0f || atKicker || FuelAt(stageSensorLocal, stageSensorRadius)) _lastKickerFuel = now;
+            else if (now - _lastKickerFuel >= starveDetectSeconds)
+            {
+                _lastKickerFuel = now;
+                int inRobot = HopperFuelCount();
+                if (inRobot >= starveMinFuel)
+                {
+                    _unjamUntil = now + starveReverseSeconds;
+                    _unjamStarve = true;
+                    _jamSensorSince = -1f;
+                    _starveCount++;
+                    if (debugJams) Debug.Log($"[Obsidian] t={now:F2} feed starved with {inRobot} fuel in the robot, " +
+                                             $"backing off the kicker ({_starveCount} so far)\n{EntranceSnapshot()}");
+                    return;
+                }
+            }
+        }
+
+        if (!atKicker) { _jamSensorSince = -1f; return; }
         if (_jamSensorSince < 0f) _jamSensorSince = Time.time;
         else if (Time.time - _jamSensorSince >= jamDetectSeconds)
         {
             _unjamUntil = Time.time + jamReverseSeconds;
+            _unjamStarve = false;
             _jamSensorSince = -1f;
             _unjamCount++;
-            if (debugJams) Debug.Log($"[Obsidian] kicker jam, reversing ({_unjamCount} so far)");
+            if (debugJams) Debug.Log($"[Obsidian] t={Time.time:F2} kicker jam, reversing ({_unjamCount} so far)");
         }
     }
 
-    /// <summary>Kicker backwards, spindexer in its reverse hold, the hopper infeed still pulling in.</summary>
+    /// <summary>Kicker backwards, the hopper infeed still pulling in, and the spindexer in its reverse hold (kicker
+    /// jam) or backwards at full Inspector speed (starved feed, to break up the pack).</summary>
     private void Unjam()
     {
         if (kickerRollers != null) kickerRollers.FlipRpm();
+        // Starved feed: only the kicker backs off, to free a ball wedged against the chute plates. The spindexer,
+        // its infeed and the long roller under the arm keep running forward; reversing them (as this used to)
+        // carried fuel away from the entrance and pushed the arm's fuel back out, so every pulse undid the feed.
+        if (_unjamStarve) return;
         if (hopperInfeedRoller != null) hopperInfeedRoller.OverrideRpm(hopperInfeedHoldRpm);
         if (spindexerRollers != null) spindexerRollers.OverrideRpm(spindexerReverseRpm);
+    }
+
+    private float _lastKickerFuel = -1f;
+    private bool _unjamStarve;
+    private int _starveCount;
+    private float _lastFuelScanTime = -1f;
+
+    /// <summary>Loose fuel inside the robot (the fuel logger's box), rescanned at most every FuelScanInterval.</summary>
+    private int HopperFuelCount()
+    {
+        if (_lastFuelScanTime < 0f || Time.time - _lastFuelScanTime >= FuelScanInterval) ScanFuel();
+        return _fuelBodies.Count;
     }
 
     /// <summary>A beam break: true when a loose fuel (not part of the robot) overlaps the robot-local point.</summary>
@@ -717,5 +778,238 @@ public class Obsidian : RebuiltTurretRobot
         if (!stageFuel) spindexerRollers.OverrideRpm(spindexerReverseRpm);
         else if (_fuelStaged) spindexerRollers.OverrideRpm(0f);
         // otherwise no override: the spindexer runs at its Inspector rpm and brings the next fuel up to the kicker
+    }
+
+    // ---------------- Fuel logger (debugJams) ----------------
+    // Counts loose fuel inside the robot (a robot-local box around every chassis collider, the intake arm left out so
+    // fuel sitting in the intake mouth isn't counted as hopper fuel), and reports the feeder/intake state with it.
+
+    private const float FuelScanInterval = 0.25f;
+    private const float FuelStillSeconds = 1f;
+    private const float FuelStillMeters = 0.01f;
+    private const float IntakeStallInches = 0.5f;
+
+    private Bounds _hopperBounds;
+    private bool _hopperBoundsReady;
+    private readonly Collider[] _fuelScanHits = new Collider[256];
+    private string _lastFuelSignature;
+    private float _intakeStallSince = -1f;
+    private float _lastIntakePos = float.NaN;
+
+    private void BuildHopperBounds()
+    {
+        _hopperBoundsReady = true;
+        bool any = false;
+        foreach (var c in GetComponentsInChildren<Collider>())
+        {
+            if (c.isTrigger || !c.enabled) continue;
+            if (intakeJoint != null && c.transform.IsChildOf(intakeJoint.transform)) continue;
+            Bounds b = c.bounds;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = new Vector3((i & 1) != 0 ? b.max.x : b.min.x,
+                                         (i & 2) != 0 ? b.max.y : b.min.y,
+                                         (i & 4) != 0 ? b.max.z : b.min.z);
+                Vector3 local = transform.InverseTransformPoint(corner);
+                if (!any) { _hopperBounds = new Bounds(local, Vector3.zero); any = true; }
+                else _hopperBounds.Encapsulate(local);
+            }
+        }
+        if (!any) _hopperBounds = new Bounds(Vector3.zero, Vector3.one);
+        Debug.Log($"[Obsidian fuel] robot box (robot-local) center {_hopperBounds.center:F3} size {_hopperBounds.size:F3}");
+    }
+
+    private void ScanFuel()
+    {
+        _lastFuelScanTime = Time.time;
+        if (!_hopperBoundsReady) BuildHopperBounds();
+        if (_gamePieceMask == 0) _gamePieceMask = LayerMask.GetMask("GamePiece1", "GamePiece2", "GamePieceAlt");
+        Vector3 half = Vector3.Scale(_hopperBounds.extents, transform.lossyScale);
+        int n = Physics.OverlapBoxNonAlloc(transform.TransformPoint(_hopperBounds.center), half, _fuelScanHits,
+                                           transform.rotation, _gamePieceMask == 0 ? ~0 : _gamePieceMask,
+                                           QueryTriggerInteraction.Ignore);
+        _fuelBodies.Clear();
+        for (int i = 0; i < n; i++)
+        {
+            Rigidbody rb = _fuelScanHits[i].attachedRigidbody;
+            if (rb == null || rb.transform.IsChildOf(transform) || _fuelBodies.Contains(rb)) continue;
+            _fuelBodies.Add(rb);
+        }
+    }
+
+    private void LogFuel()
+    {
+        float now = Time.time;
+        if (now < _nextFuelScan) return;
+        _nextFuelScan = now + FuelScanInterval;
+
+        ScanFuel();
+
+        // which fuel has stopped moving
+        int stuck = 0;
+        foreach (var rb in _fuelBodies)
+        {
+            Vector3 p = rb.position;
+            if (!_stillSince.TryGetValue(rb, out var s) || (p - s.pos).sqrMagnitude > FuelStillMeters * FuelStillMeters)
+                _stillSince[rb] = (now, p);
+            else if (now - s.since >= FuelStillSeconds) stuck++;
+        }
+        _exitExpired.Clear();
+        foreach (var rb in _stillSince.Keys) if (rb == null || !_fuelBodies.Contains(rb)) _exitExpired.Add(rb);
+        foreach (var rb in _exitExpired) _stillSince.Remove(rb);
+
+        // intake arm stall: far from its target and not moving
+        float armPos = IntakePosition();
+        bool armMoving = float.IsNaN(_lastIntakePos) || Mathf.Abs(armPos - _lastIntakePos) > 0.05f;
+        _lastIntakePos = armPos;
+        if (Mathf.Abs(_intakeTarget - armPos) > IntakeStallInches && !armMoving)
+        {
+            if (_intakeStallSince < 0f) _intakeStallSince = now;
+        }
+        else _intakeStallSince = -1f;
+        bool armStalled = _intakeStallSince >= 0f && now - _intakeStallSince >= 0.5f;
+
+        bool unjamming = antiJam && now < _unjamUntil;
+        string agitate = _agitating ? $" agitate#{_agitateStroke}{(_agitateUp ? "in" : "out")}" : "";
+        string signature = $"fuel {_fuelBodies.Count} stuck {stuck} | shoot {B(ShootHeld)} feed {B(_feeding)} " +
+                           $"unjam {B(unjamming)} staged {B(_fuelStaged)} intake {B(IntakeAction)} out {B(OuttakeHeld)} " +
+                           $"deployed {B(_intakeDeployed)}{(_agitating ? " agitating" : "")}{(armStalled ? " ARM STALLED" : "")}";
+
+        bool changed = signature != _lastFuelSignature;
+        if (_feeding && !_rollerMapLogged) LogRollerMap();
+        bool problem = stuck > 0 || armStalled;
+        if (!changed && !(problem && now >= _nextJamReport)) return;
+        if (_fuelBodies.Count == 0 && !changed) return;
+        _lastFuelSignature = signature;
+        _nextJamReport = now + 1f;
+
+        var sb = new System.Text.StringBuilder();
+        sb.Append($"[Obsidian fuel] t={now:F2} {signature} | arm {armPos:F2}->{_intakeTarget:F2}in{agitate}");
+        if (problem)
+        {
+            if (armStalled) sb.Append($"\n  arm stalled {now - _intakeStallSince:F1}s; touching: {Touching(intakeJoint != null ? intakeJoint.transform : null)}");
+            foreach (var rb in _fuelBodies)
+            {
+                if (!_stillSince.TryGetValue(rb, out var s) || now - s.since < FuelStillSeconds) continue;
+                Vector3 local = transform.InverseTransformPoint(rb.position);
+                sb.Append($"\n  stuck {rb.name} local {local:F3} still {now - s.since:F1}s touching: {FuelContacts(rb)}");
+            }
+        }
+        Debug.Log(sb.ToString());
+    }
+
+    private static string B(bool v) => v ? "Y" : "n";
+
+    /// <summary>Robot parts and other fuel overlapping a fuel (its collider grown by 1 cm).</summary>
+    /// <summary>The fuel nearest the stage beam break (the feed entrance) when a starve fires: where each sits,
+    /// how fast it moves and what holds it, so a bridge or pocket over the entrance shows up by name.</summary>
+    private string EntranceSnapshot()
+    {
+        ScanFuel();
+        Vector3 stage = transform.TransformPoint(stageSensorLocal);
+        var near = new List<Rigidbody>(_fuelBodies);
+        near.RemoveAll(b => b == null || (b.worldCenterOfMass - stage).sqrMagnitude > 0.15f * 0.15f);
+        near.Sort((a, b) => (a.worldCenterOfMass - stage).sqrMagnitude.CompareTo((b.worldCenterOfMass - stage).sqrMagnitude));
+        if (near.Count == 0) return "  entrance: no fuel within 15 cm of the stage beam break";
+        var sb = new System.Text.StringBuilder($"  entrance: {near.Count} fuel within 15 cm of the stage beam break, nearest first");
+        for (int i = 0; i < near.Count && i < 8; i++)
+        {
+            Rigidbody rb = near[i];
+            sb.Append($"\n  {rb.name} local {transform.InverseTransformPoint(rb.worldCenterOfMass):F3} " +
+                      $"{(rb.worldCenterOfMass - stage).magnitude * 100f:F0}cm away, {rb.velocity.magnitude:F2} m/s, touching: {FuelContacts(rb)}");
+        }
+        return sb.ToString();
+    }
+
+    private string FuelContacts(Rigidbody rb)
+    {
+        Collider own = rb.GetComponent<Collider>();
+        if (own == null) own = rb.GetComponentInChildren<Collider>();
+        float r = own != null ? own.bounds.extents.x : 0.075f;
+        int n = Physics.OverlapSphereNonAlloc(rb.worldCenterOfMass, r + 0.01f, _jamHits, ~0, QueryTriggerInteraction.Ignore);
+        int fuel = 0;
+        var parts = new List<string>();
+        for (int i = 0; i < n; i++)
+        {
+            Collider c = _jamHits[i];
+            if (c.attachedRigidbody == rb) continue;
+            if (!c.transform.IsChildOf(transform))
+            {
+                if (c.attachedRigidbody != null) fuel++;
+                continue;
+            }
+            var roller = c.GetComponentInParent<InteractionRoller>();
+            string part = roller != null
+                ? $"{roller.name} [{RollerPush(roller, rb.worldCenterOfMass)}]"
+                : c.transform.parent != null ? $"{c.transform.parent.name}/{c.name}" : c.name;
+            if (!parts.Contains(part)) parts.Add(part);
+        }
+        if (n == _jamHits.Length) parts.Add("...");
+        return $"{fuel} fuel, {(parts.Count > 0 ? string.Join(", ", parts) : "no robot parts")}";
+    }
+
+    /// <summary>Loose fuel overlapping any collider under root (the intake arm).</summary>
+    private string Touching(Transform root)
+    {
+        if (root == null) return "n/a";
+        int total = 0;
+        var names = new List<string>();
+        foreach (var rb in _fuelBodies)
+        {
+            Collider own = rb.GetComponent<Collider>();
+            if (own == null) own = rb.GetComponentInChildren<Collider>();
+            float r = own != null ? own.bounds.extents.x : 0.075f;
+            int n = Physics.OverlapSphereNonAlloc(rb.worldCenterOfMass, r + 0.01f, _jamHits, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                if (!_jamHits[i].transform.IsChildOf(root)) continue;
+                total++;
+                if (!names.Contains(_jamHits[i].name)) names.Add(_jamHits[i].name);
+                break;
+            }
+        }
+        return total == 0 ? "no hopper fuel on the arm" : $"{total} fuel on {string.Join(", ", names)}";
+    }
+
+    private bool _rollerMapLogged;
+
+    /// <summary>Surface velocity of the roller where it meets a fuel at ballPos: "rpm, push (robot-local m/s),
+    /// exit dot". The exit dot is the push direction against the direction from the fuel to the stage beam
+    /// break: +1 pushes it straight at the kicker entrance, -1 straight away, 0 sideways.</summary>
+    private string RollerPush(InteractionRoller roller, Vector3 ballPos)
+    {
+        Vector3 axis = roller.transform.right;
+        Vector3 rel = ballPos - roller.transform.position;
+        Vector3 radial = rel - axis * Vector3.Dot(rel, axis);
+        if (radial.sqrMagnitude < 1e-8f) return $"{roller.realRpm:F0}rpm, on axis";
+        float omega = roller.realRpm * 2f * Mathf.PI / 60f;
+        float r = radial.magnitude;
+#if UNITY_EDITOR
+        r = roller.EditorRadius;
+#endif
+        Vector3 v = Vector3.Cross(axis * omega, radial.normalized * r);
+        Vector3 toExit = (transform.TransformPoint(stageSensorLocal) - ballPos).normalized;
+        float exitDot = v.sqrMagnitude > 1e-8f ? Vector3.Dot(v.normalized, toExit) : 0f;
+        return $"{roller.realRpm:F0}rpm push {transform.InverseTransformDirection(v):F2} exit {exitDot:+0.00;-0.00}";
+    }
+
+    /// <summary>Once, when feeding first starts: every hopper/kicker/intake roller's robot-local position, axis,
+    /// size and running rpm, plus the beam-break points, so the hopper's flow can be laid out from the log.</summary>
+    private void LogRollerMap()
+    {
+        _rollerMapLogged = true;
+        var sb = new System.Text.StringBuilder("[Obsidian fuel] roller map (robot-local metres; stage beam break " +
+                                               $"{stageSensorLocal:F3}, kicker jam beam break {jamSensorLocal:F3})");
+        foreach (var r in GetComponentsInChildren<InteractionRoller>())
+        {
+            if (r.name.StartsWith("Shooter")) continue;
+            string size = "";
+#if UNITY_EDITOR
+            size = $" r {r.EditorRadius:F3} len {(r.EditorUsesBeltMode ? r.EditorBeltLength : r.EditorLength):F3}{(r.EditorUsesBeltMode ? " belt" : "")}";
+#endif
+            sb.Append($"\n  {r.name} pos {transform.InverseTransformPoint(r.transform.position):F3} " +
+                      $"axis {transform.InverseTransformDirection(r.transform.right):F2}{size} rpm {r.realRpm:F0}");
+        }
+        Debug.Log(sb.ToString());
     }
 }
