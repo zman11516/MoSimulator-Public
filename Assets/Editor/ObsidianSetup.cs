@@ -1475,10 +1475,10 @@ namespace MoSim.EditorTools
                 foreach (var old in root.GetComponentsInChildren<Transform>(true).Where(t => t.name == DeflectorName).ToList())
                     Object.DestroyImmediate(old.gameObject);
 
-                // Top face slopes from (x -0.33, y 0.32) at the side wall down to (x -0.17, y 0.215) past the motor's
-                // inner edge, 33 deg. It spans z 0.095..0.21: clear of the turret (z < 0.089 up there) and the intake
+                // Top face slopes from (x -0.33, y 0.39) at the side wall down to (x -0.16, y 0.215) past the motor's
+                // inner edge, ~46 deg. It spans z 0.095..0.21: clear of the turret (z < 0.089 up there) and the intake
                 // arm's rollers (z > 0.219), and it stays with the chassis by living beside the cover.
-                Vector2 hi = new Vector2(-0.33f, 0.32f), lo = new Vector2(-0.17f, 0.215f);
+                Vector2 hi = new Vector2(-0.33f, 0.39f), lo = new Vector2(-0.16f, 0.215f);
                 Vector2 along = (lo - hi).normalized;
                 Vector2 normal = new Vector2(-along.y, along.x); // up and toward +x
                 const float thick = 0.02f, zMin = 0.095f, zMax = 0.21f;
@@ -1494,6 +1494,10 @@ namespace MoSim.EditorTools
                 var box = go.AddComponent<BoxCollider>();
                 box.size = new Vector3((lo - hi).magnitude, thick, zMax - zMin);
                 box.sharedMaterial = mat;
+
+                var motor = root.transform.Find("Drive/Model/NEO 2.0 Brushless Motor.001");
+                if (motor != null && motor.TryGetComponent<BoxCollider>(out var motorBox))
+                    motorBox.enabled = false;
 
                 var body = go.GetComponentInParent<Rigidbody>();
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath, out bool saved);

@@ -124,13 +124,20 @@ public class Obsidian : RebuiltTurretRobot
     [SerializeField] private float jamDetectSeconds = 0.35f;
     [SerializeField] private float jamReverseSeconds = 0.25f;
     [Tooltip("Starved feed: while feeding, if no fuel reaches the kicker (neither the stage nor the jam beam break sees " +
-             "one) for starveDetectSeconds and at least starveMinFuel fuel are still in the robot, the kicker and the " +
-             "spindexer run backwards at full speed for starveReverseSeconds to break up the packed hopper (the hopper " +
-             "infeed keeps pulling in). Then feeding resumes.")]
+             "one) for starveDetectSeconds and at least starveMinFuel fuel are still in the robot, the kicker backs off " +
+             "for starveReverseSeconds, but only when a fuel sits stalled at the entrance (within starveWedgeRadius of a " +
+             "beam break, slower than starveWedgeSpeed): that is a wedge the back-off can free. With the entrance empty, " +
+             "or a fuel still rolling in, it is a gap in the supply and the kicker keeps running.")]
     [SerializeField] private bool antiStarve = true;
     [SerializeField] private float starveDetectSeconds = 0.6f;
     [SerializeField] private float starveReverseSeconds = 0.4f;
     [SerializeField] private int starveMinFuel = 3;
+    [SerializeField] private float starveWedgeRadius = 0.12f;
+    [SerializeField] private float starveWedgeSpeed = 0.15f;
+    [Tooltip("Consecutive feed gaps (with no fuel wedged at the entrance) before briefly reversing the spindexer " +
+             "to break up a bridge further back in the hopper/turn. 0 disables.")]
+    [SerializeField] private int starveBridgeGaps = 2;
+    [SerializeField] private float starveBridgeReverseSeconds = 0.35f;
 
       [Header("Debug")]
     [Tooltip("Fuel logger ([Obsidian fuel] in the Console): fuel count in the robot, feeder/intake state, intake arm " +
@@ -433,9 +440,8 @@ public class Obsidian : RebuiltTurretRobot
             float inward = Mathf.Sign(intakeStowedDistance - intakeDeployedDistance);
             if ((pos - _agitateDeepest) * inward > 0f) _agitateDeepest = pos;
             float inStroke = Mathf.Clamp(_agitateDeepest + inward * Mathf.Abs(agitateStepDistance), lo, hi);
-            bool fullyIn = Mathf.Approximately(inStroke, intakeStowedDistance);
             float outStroke = Mathf.Clamp(_agitateDeepest - inward * Mathf.Abs(agitateBackoffDistance), lo, hi);
-            _intakeTarget = _agitateUp || fullyIn ? inStroke : outStroke;
+            _intakeTarget = _agitateUp ? inStroke : outStroke;
         }
         else
         {
@@ -661,21 +667,51 @@ public class Obsidian : RebuiltTurretRobot
     private void WatchForJam()
     {
         // _feeding is false during an unjam pulse, so the starve timer restarts once feeding resumes
-        if (!antiJam || !_feeding) { _jamSensorSince = -1f; _lastKickerFuel = -1f; return; }
+        if (!antiJam || !_feeding) { _jamSensorSince = -1f; _lastKickerFuel = -1f; _consecutiveGaps = 0; return; }
         bool atKicker = FuelAt(jamSensorLocal, jamSensorRadius);
+        bool atStage = FuelAt(stageSensorLocal, stageSensorRadius);
+        if (stageFuel) _fuelStaged = atStage;
 
         if (antiStarve)
         {
             float now = Time.time;
-            if (_lastKickerFuel < 0f || atKicker || FuelAt(stageSensorLocal, stageSensorRadius)) _lastKickerFuel = now;
+            if (_lastKickerFuel < 0f || atKicker || atStage)
+            {
+                _lastKickerFuel = now;
+                _consecutiveGaps = 0;
+            }
             else if (now - _lastKickerFuel >= starveDetectSeconds)
             {
                 _lastKickerFuel = now;
                 int inRobot = HopperFuelCount();
-                if (inRobot >= starveMinFuel)
+                if (inRobot >= starveMinFuel && !WedgedAtEntrance())
                 {
+                    // nothing stuck at the entrance to free: backing the kicker off here only delays the next fuel
+                    // (and bounces it back if it arrives during the back-off), so feeding just carries on until
+                    // consecutive gaps indicate a bridge further back in the hopper/turn.
+                    _gapCount++;
+                    _consecutiveGaps++;
+                    if (starveBridgeGaps > 0 && _consecutiveGaps >= starveBridgeGaps)
+                    {
+                        _consecutiveGaps = 0;
+                        _unjamUntil = now + starveBridgeReverseSeconds;
+                        _unjamStarve = false;
+                        _unjamBridge = true;
+                        _jamSensorSince = -1f;
+                        _bridgeCount++;
+                        if (debugJams) Debug.Log($"[Obsidian] t={now:F2} hopper bridge after {starveBridgeGaps} feed gaps with {inRobot} fuel, " +
+                                                 $"pulsing spindexer ({_bridgeCount} so far)\n{HopperCensus()}\n{EntranceSnapshot()}");
+                        return;
+                    }
+                    if (debugJams) Debug.Log($"[Obsidian] t={now:F2} feed gap with {inRobot} fuel in the robot, nothing " +
+                                             $"wedged at the entrance, kicker keeps running ({_gapCount} so far)\n{HopperCensus()}\n{EntranceSnapshot()}");
+                }
+                else if (inRobot >= starveMinFuel)
+                {
+                    _consecutiveGaps = 0;
                     _unjamUntil = now + starveReverseSeconds;
                     _unjamStarve = true;
+                    _unjamBridge = false;
                     _jamSensorSince = -1f;
                     _starveCount++;
                     if (debugJams) Debug.Log($"[Obsidian] t={now:F2} feed starved with {inRobot} fuel in the robot, " +
@@ -689,8 +725,10 @@ public class Obsidian : RebuiltTurretRobot
         if (_jamSensorSince < 0f) _jamSensorSince = Time.time;
         else if (Time.time - _jamSensorSince >= jamDetectSeconds)
         {
+            _consecutiveGaps = 0;
             _unjamUntil = Time.time + jamReverseSeconds;
             _unjamStarve = false;
+            _unjamBridge = false;
             _jamSensorSince = -1f;
             _unjamCount++;
             if (debugJams) Debug.Log($"[Obsidian] t={Time.time:F2} kicker jam, reversing ({_unjamCount} so far)");
@@ -698,9 +736,16 @@ public class Obsidian : RebuiltTurretRobot
     }
 
     /// <summary>Kicker backwards, the hopper infeed still pulling in, and the spindexer in its reverse hold (kicker
-    /// jam) or backwards at full Inspector speed (starved feed, to break up the pack).</summary>
+    /// jam) or backwards at full Inspector speed (hopper bridge, to break up the pack).</summary>
     private void Unjam()
     {
+        if (_unjamBridge)
+        {
+            // Hopper/turn bridge: keep kicker running forward and infeed pulling in, briefly reverse spindexer to break the arch.
+            if (hopperInfeedRoller != null) hopperInfeedRoller.OverrideRpm(hopperInfeedHoldRpm);
+            if (spindexerRollers != null) spindexerRollers.FlipRpm();
+            return;
+        }
         if (kickerRollers != null) kickerRollers.FlipRpm();
         // Starved feed: only the kicker backs off, to free a ball wedged against the chute plates. The spindexer,
         // its infeed and the long roller under the arm keep running forward; reversing them (as this used to)
@@ -711,6 +756,48 @@ public class Obsidian : RebuiltTurretRobot
     }
 
     private float _lastKickerFuel = -1f;
+    private int _gapCount;
+    private int _consecutiveGaps;
+    private bool _unjamBridge;
+    private int _bridgeCount;
+    private Rigidbody _robotRb;
+
+    /// <summary>A fuel stalled at the feed entrance: within starveWedgeRadius of the stage or kicker beam break and
+    /// moving slower than starveWedgeSpeed relative to the robot.</summary>
+    private bool WedgedAtEntrance()
+    {
+        if (_robotRb == null) _robotRb = GetComponent<Rigidbody>();
+        ScanFuel();
+        Vector3 stage = transform.TransformPoint(stageSensorLocal);
+        Vector3 kick = transform.TransformPoint(jamSensorLocal);
+        float r2 = starveWedgeRadius * starveWedgeRadius;
+        foreach (var rb in _fuelBodies)
+        {
+            if (rb == null) continue;
+            Vector3 c = rb.worldCenterOfMass;
+            if ((c - stage).sqrMagnitude > r2 && (c - kick).sqrMagnitude > r2) continue;
+            Vector3 v = rb.velocity - (_robotRb != null ? _robotRb.GetPointVelocity(c) : Vector3.zero);
+            if (v.magnitude < starveWedgeSpeed) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Where the robot's fuel is, by region (robot-local): the spindexer floor's back lane (feeding the
+    /// entrance) and front lane, the layer above the floor, and the front of the hopper by the intake.</summary>
+    private string HopperCensus()
+    {
+        int back = 0, front = 0, upper = 0, mouth = 0;
+        foreach (var rb in _fuelBodies)
+        {
+            if (rb == null) continue;
+            Vector3 l = transform.InverseTransformPoint(rb.worldCenterOfMass);
+            if (l.z >= 0.2f) mouth++;
+            else if (l.y >= 0.25f) upper++;
+            else if (l.z < 0.0f) back++;
+            else front++;
+        }
+        return $"  census: floor back lane {back}, floor front lane {front}, upper layer {upper}, front by intake {mouth}";
+    }
     private bool _unjamStarve;
     private int _starveCount;
     private float _lastFuelScanTime = -1f;
@@ -940,7 +1027,7 @@ public class Obsidian : RebuiltTurretRobot
             }
             var roller = c.GetComponentInParent<InteractionRoller>();
             string part = roller != null
-                ? $"{roller.name} [{RollerPush(roller, rb.worldCenterOfMass)}]"
+                ? $"{roller.name}#{roller.GetInstanceID()}{(roller.isActiveAndEnabled ? "" : " DISABLED")} [{RollerPush(roller, rb.worldCenterOfMass)}]"
                 : c.transform.parent != null ? $"{c.transform.parent.name}/{c.name}" : c.name;
             if (!parts.Contains(part)) parts.Add(part);
         }
@@ -1007,7 +1094,7 @@ public class Obsidian : RebuiltTurretRobot
 #if UNITY_EDITOR
             size = $" r {r.EditorRadius:F3} len {(r.EditorUsesBeltMode ? r.EditorBeltLength : r.EditorLength):F3}{(r.EditorUsesBeltMode ? " belt" : "")}";
 #endif
-            sb.Append($"\n  {r.name} pos {transform.InverseTransformPoint(r.transform.position):F3} " +
+            sb.Append($"\n  {r.name}#{r.GetInstanceID()} pos {transform.InverseTransformPoint(r.transform.position):F3} " +
                       $"axis {transform.InverseTransformDirection(r.transform.right):F2}{size} rpm {r.realRpm:F0}");
         }
         Debug.Log(sb.ToString());
