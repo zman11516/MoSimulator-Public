@@ -166,6 +166,7 @@ namespace MoSim.EditorTools
                 case "rampsetup": result = SetupSprungRamp(LoadOrWriteJob()); break;
                 case "ramptest": result = RunAutoMap("ramptest"); break;
                 case "disabletest": result = RunAutoMap("disabletest"); break;
+                case "jointaudio": result = RunAutoMap("jointaudio"); break;
                 case "jointlock": result = SetJointLockOnDisable(new[] { "Climber Carriage", "Intake Arm" }); break;
                 case "spawnfix": result = RebuildSpawnSelectPrefabs.Repair(); break;   // 3937 / 5454 spawn select prefabs
                 case "bps": result = RunAutoMap("bps"); break;
@@ -2170,6 +2171,13 @@ namespace MoSim.EditorTools
                 if (_mode == "disabletest")
                 {
                     yield return DisableTest();
+                    SetKeys(false, false);
+                    Finish();
+                    yield break;
+                }
+                if (_mode == "jointaudio")
+                {
+                    yield return JointAudioTest();
                     SetKeys(false, false);
                     Finish();
                     yield break;
@@ -4334,6 +4342,116 @@ namespace MoSim.EditorTools
                 KeepMatchEnabled();
             }
 
+            /// <summary>
+            /// "jointaudio": moves the intake, climber and turret and reports, per GenericJoint with a movement clip,
+            /// whether its AudioSource exists, plays, is virtualized by the voice limit, and at what volume.
+            /// </summary>
+            private IEnumerator JointAudioTest()
+            {
+                var t = typeof(global::Obsidian);
+                var deployedField = t.GetField("_intakeDeployed", Np);
+                var climbField = t.GetField("_deployClimb", Np);
+                var gjT = typeof(GenericJoint);
+                var srcF = gjT.GetField("_movementAudioSource", Np);
+                var useF = gjT.GetField("_useAudio", Np);
+                var clipF = gjT.GetField("movementAudioClip", Np);
+                var curF = gjT.GetField("CurrentValue", Np);
+                var tgtF = gjT.GetField("TargetValue", Np);
+                var thrF = gjT.GetField("audioErrorThreshold", Np);
+                var joints = _robot.GetComponentsInChildren<GenericJoint>(true);
+                if (!TryPickSpot(3.0f, out Vector3 spot, out _)) spot = new Vector3(6.6f, 0f, 0f);
+                var cfg = AudioSettings.GetConfiguration();
+                _log.AppendLine($"Joint audio test: real voices {cfg.numRealVoices}, virtual voices {cfg.numVirtualVoices}");
+                foreach (var gj in joints)
+                {
+                    var src = srcF?.GetValue(gj) as AudioSource;
+                    var clip = clipF?.GetValue(gj) as AudioClip;
+                    string s = src == null ? "NO AudioSource" :
+                        $"source clip {(src.clip ? src.clip.name : "NULL")}, group {(src.outputAudioMixerGroup ? src.outputAudioMixerGroup.name : "NULL")}, " +
+                        $"spatialBlend {src.spatialBlend:0.##}, priority {src.priority}, mute {src.mute}, enabled {src.enabled}, clip load {(src.clip ? src.clip.loadState.ToString() : "-")}";
+                    _log.AppendLine($"  {gj.name}: movement clip {(clip ? clip.name : "none")}, _useAudio {useF?.GetValue(gj)}, threshold {thrF?.GetValue(gj)} | {s}");
+                }
+                var steps = new (string name, bool intake, bool climb, float yaw, bool teleport, float secs)[]
+                {
+                    ("settle (intake stowed, climber retracted)", false, false, 0f, true, 3f),
+                    ("deploy intake", true, false, 0f, false, 2.5f),
+                    ("stow intake", false, false, 0f, false, 2.5f),
+                    ("extend climber", false, true, 0f, false, 3f),
+                    ("retract climber", false, false, 0f, false, 3f),
+                    ("turn robot 150 deg (turret re-aims)", false, false, 150f, true, 2.5f),
+                    ("turn robot back", false, false, 0f, true, 2.5f),
+                };
+                CleanupBalls();
+                SetKeys(false, false);
+                var audible = joints.Where(j => srcF?.GetValue(j) is AudioSource).ToArray();
+                foreach (var st in steps)
+                {
+                    KeepMatchEnabled();
+                    if (st.teleport) Teleport(new Vector3(spot.x, _spawnY, spot.z), st.yaw);
+                    int n = audible.Length;
+                    int[] frames = new int[n], playing = new int[n], virt = new int[n];
+                    float[] maxVol = new float[n], maxErr = new float[n], first = new float[n];
+                    float[] playSec = new float[n], settledErr = new float[n], tailPlay = new float[n];
+                    float[] ths = { 3f, 1f, 0.5f, 0.25f, 0.1f };
+                    var above = new float[n, ths.Length];
+                    float[] pMin = Enumerable.Repeat(float.MaxValue, n).ToArray(), pMax = new float[n];
+                    for (int k = 0; k < n; k++) first[k] = -1f;
+                    int samples = 0, scenePlaying = 0, sceneVirtual = 0, robotPlaying = 0, robotVirtual = 0;
+                    float t0 = Time.time, end = Time.time + st.secs, nextScan = Time.time;
+                    while (Time.time < end)
+                    {
+                        KeepMatchEnabled();
+                        deployedField?.SetValue(_robot, st.intake);
+                        climbField?.SetValue(_robot, st.climb);
+                        yield return null;
+                        for (int k = 0; k < n; k++)
+                        {
+                            var src = (AudioSource)srcF.GetValue(audible[k]);
+                            frames[k]++;
+                            float err = Mathf.Abs((float)tgtF.GetValue(audible[k]) - (float)curF.GetValue(audible[k]));
+                            maxErr[k] = Mathf.Max(maxErr[k], err);
+                            float dt = Time.deltaTime;
+                            for (int q = 0; q < ths.Length; q++) if (err > ths[q]) above[k, q] += dt;
+                            bool tail = Time.time > end - 0.6f;
+                            if (tail) settledErr[k] = Mathf.Max(settledErr[k], err);
+                            if (src.isPlaying)
+                            {
+                                playSec[k] += dt;
+                                if (Time.time > end - 0.3f) tailPlay[k] += dt;
+                                playing[k]++;
+                                if (first[k] < 0f) first[k] = Time.time - t0;
+                                maxVol[k] = Mathf.Max(maxVol[k], src.volume);
+                                pMin[k] = Mathf.Min(pMin[k], src.pitch); pMax[k] = Mathf.Max(pMax[k], src.pitch);
+                                if (src.isVirtual) virt[k]++;
+                            }
+                        }
+                        if (Time.time >= nextScan)
+                        {
+                            nextScan = Time.time + 0.25f;
+                            samples++;
+                            foreach (var a in FindObjectsOfType<AudioSource>())
+                            {
+                                if (!a.isPlaying) continue;
+                                bool mine = a.transform.IsChildOf(_robot.transform);
+                                scenePlaying++; if (a.isVirtual) sceneVirtual++;
+                                if (mine) { robotPlaying++; if (a.isVirtual) robotVirtual++; }
+                            }
+                        }
+                    }
+                    _log.AppendLine($"== {st.name} ({st.secs:F1} s): sources playing on average {(float)scenePlaying / Mathf.Max(1, samples):F1} in the scene " +
+                                    $"({(float)sceneVirtual / Mathf.Max(1, samples):F1} virtual), {(float)robotPlaying / Mathf.Max(1, samples):F1} on this robot ({(float)robotVirtual / Mathf.Max(1, samples):F1} virtual)");
+                    for (int k = 0; k < n; k++)
+                    {
+                        var ab = string.Join(" ", Enumerable.Range(0, ths.Length).Select(q => $">{ths[q]:0.##}:{above[k, q]:F2}s"));
+                        _log.AppendLine($"  {audible[k].name}: max error {maxErr[k]:F1}, settled error (last 0.6 s) up to {settledErr[k]:F2}, time above [{ab}], " +
+                                        $"sound {playSec[k]:F2} s ({playing[k]}/{frames[k]} frames, {tailPlay[k]:F2} s in the last 0.3 s)" +
+                                        (playing[k] > 0 ? $" from {first[k]:F2} s, virtual {virt[k]}/{playing[k]}, max volume {maxVol[k]:0.###}, pitch {pMin[k]:0.###}-{pMax[k]:0.###}" : ""));
+                    }
+                    SaveProgress();
+                }
+                KeepMatchEnabled();
+            }
+
             private IEnumerator RampTest()
             {
                 var t = typeof(global::Obsidian);
@@ -5194,7 +5312,7 @@ namespace MoSim.EditorTools
 
             // test modes that must not overwrite the map fit file
             private static readonly HashSet<string> NoFitModes = new HashSet<string>
-            { "verify", "passverify", "hopperverify", "hopperfill", "hoppertest", "bps", "jamseed", "ramptest", "disabletest", "hoodtest", "speedtest", "probe", "handoff", "study" };
+            { "verify", "passverify", "hopperverify", "hopperfill", "hoppertest", "bps", "jamseed", "ramptest", "disabletest", "jointaudio", "hoodtest", "speedtest", "probe", "handoff", "study" };
 
             private void SaveProgress()
             {

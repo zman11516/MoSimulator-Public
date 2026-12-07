@@ -53,6 +53,20 @@ namespace MoSim.Showcase
         public bool WaitForRecorder = true;
         public bool RecorderStarted;
 
+        // ---------------------------------------------------------------- driven takes
+        // Record: the whole video (robots replay any takes there are, scripts drive the rest).
+        // DriveTake: one segment, with a pre-roll and countdown; TakeTeam's robot is driven live from a real
+        //   controller and the drive is recorded (CompletedTake when the segment ends).
+        // PreviewTake: the same segment run without anyone driving, to check the takes.
+        public enum Mode { Record, DriveTake, PreviewTake }
+        public Mode RunMode = Mode.Record;
+        public string TakeSegment;              // ShotId name of the segment's first shot
+        public int TakeTeam;
+        public bool TakeFieldCentric = true;    // stick up = away from the blue driver station
+        public bool TakeDriverStationCam;       // drive from the blue driver station instead of the shot camera (C swaps)
+        public Dictionary<string, ShowcaseTake> Takes = new(); // ShowcaseTake.Key(segment, team)
+        public ShowcaseTake CompletedTake { get; private set; }
+
         public float DurationSeconds => TotalDuration;
         public bool IsReady { get; private set; }
         public bool IsFinished { get; private set; }
@@ -68,13 +82,61 @@ namespace MoSim.Showcase
 
         private static float B(float beat) => FirstBeat + beat * BeatLen;
 
-        private enum ShotId
+        public enum ShotId
         {
             Presents, ColdDolly, ColdPush, Title,
             HeroObsidian, IntakeObsidian, ClimbObsidian,
             HeroBomb, IntakeBomb, SoloBomb,
             HeroBreakaway, TrenchBreakaway, SoloBreakaway, ScorePass,
             FinaleBehind, Indexer, FinaleCrane,
+        }
+
+        // A segment is a run of shots the same robots carry through: it starts on a shot that sets up its own
+        // robots and goes on through these, which keep them (the cold open's lineup; the finale's swapped-in robots).
+        // Each driven take covers one segment.
+        private static readonly ShotId[] SegmentContinuations = { ShotId.ColdDolly, ShotId.ColdPush, ShotId.Title, ShotId.Indexer, ShotId.FinaleCrane };
+
+        public static bool IsSegmentStart(ShotId id) => Array.IndexOf(SegmentContinuations, id) < 0;
+
+        /// <summary>Every segment a take can be driven for, and the robots in it.</summary>
+        public static readonly (ShotId shot, string label, int[] teams)[] Segments =
+        {
+            (ShotId.Presents,        "Cold open lineup",          new[] { 5454, 16, 3937 }),
+            (ShotId.HeroObsidian,    "5454 hero orbit",           new[] { 5454 }),
+            (ShotId.IntakeObsidian,  "5454 intake run",           new[] { 5454 }),
+            (ShotId.ClimbObsidian,   "5454 score + climb",        new[] { 5454 }),
+            (ShotId.HeroBomb,        "16 hero orbit",             new[] { 16 }),
+            (ShotId.IntakeBomb,      "16 intake run",             new[] { 16 }),
+            (ShotId.SoloBomb,        "16 scoring",                new[] { 16 }),
+            (ShotId.HeroBreakaway,   "3937 hero orbit",           new[] { 3937 }),
+            (ShotId.TrenchBreakaway, "3937 trench run",           new[] { 3937 }),
+            (ShotId.SoloBreakaway,   "3937 scoring",              new[] { 3937 }),
+            (ShotId.ScorePass,       "Score + pass",              new[] { 5454, 16, 3937 }),
+            (ShotId.FinaleBehind,    "Finale, indexer and crane", new[] { 5454, 16, 3937 }),
+        };
+
+        /// <summary>Where a segment sits in a cut, in edit seconds.</summary>
+        public static void SegmentRange(Soundtrack track, ShotId segment, out float start, out float end)
+        {
+            var shots = track == Soundtrack.VivaldiWinter ? VivaldiShots : ThisIsNewShots;
+            start = end = 0f;
+            int i = Array.FindIndex(shots, s => s.Id == segment);
+            if (i < 0) return;
+            start = shots[i].Start;
+            while (i + 1 < shots.Length && !IsSegmentStart(shots[i + 1].Id)) i++;
+            end = i == shots.Length - 1 ? (track == Soundtrack.VivaldiWinter ? 61.57f : 53.06f) : shots[i].End;
+        }
+
+        private int SegmentStartIndex(int shot)
+        {
+            while (shot > 0 && !IsSegmentStart(Shots[shot].Id)) shot--;
+            return shot;
+        }
+
+        private int SegmentEndIndex(int first)
+        {
+            while (first + 1 < Shots.Length && !IsSegmentStart(Shots[first + 1].Id)) first++;
+            return first;
         }
 
         private struct Shot
@@ -283,6 +345,13 @@ namespace MoSim.Showcase
             public bool Planted;            // kept flat and heavy: ploughs through loose fuel instead of riding up on it
             public Rigidbody Body;
             public readonly List<GameObject> Fuel = new();
+            // driven takes: replaying one, or driven live by a person (and recorded)
+            public ShowcaseTake Take;
+            public bool Driven;
+            public float TakeStart;         // game clock when its segment started
+            public int TakeCursor;          // last sample at or before the replay time
+            public float MaxSpeed;          // drivetrain top speed, m/s
+            public float GroundY;           // its height on the carpet when its segment started
         }
 
         private struct FuelSnapshot
@@ -421,9 +490,29 @@ namespace MoSim.Showcase
             BuildOverlay();
             SetupMusic();
 
-            Elapsed = 0f;
-            EnterShot(0);
-            UpdateOverlay(0f);
+            // A take runs only its segment, from a pre-roll that leaves time for its robots to load off camera.
+            float t0 = 0f, endAt = TotalDuration;
+            if (RunMode != Mode.Record)
+            {
+                int first = Array.FindIndex(Shots, s => s.Id.ToString() == TakeSegment);
+                if (first < 0)
+                {
+                    Debug.LogError($"[ArkansasShowcase] Unknown take segment '{TakeSegment}'");
+                    first = 0;
+                }
+                first = SegmentStartIndex(first);
+                _takeGoAt = Shots[first].Start;
+                endAt = Shots[SegmentEndIndex(first)].End;
+                _takeEndAt = endAt;
+                t0 = PreRollStart(first);
+            }
+
+            Elapsed = t0;
+            int startShot = ShotAt(t0);
+            int setupShot = SegmentStartIndex(startShot);
+            if (setupShot != startShot) EnterShot(setupShot); // the shot it carries on from sets up its robots
+            EnterShot(startShot);
+            UpdateOverlay(Elapsed);
 
             // Let the lineup settle on the carpet, then wait for the recorder so frame 0 is beat 0.
             yield return new WaitForSeconds(0.4f);
@@ -432,15 +521,44 @@ namespace MoSim.Showcase
             while (WaitForRecorder && !RecorderStarted && Time.realtimeSinceStartup - waitStart < 5f)
                 yield return null;
 
+            // A driven segment with no room for the countdown in its pre-roll (the cold open) counts down first.
+            if (RunMode == Mode.DriveTake)
+            {
+                float holdEnd = Time.realtimeSinceStartup + Mathf.Max(0f, PreRoll - (_takeGoAt - t0));
+                while (Time.realtimeSinceStartup < holdEnd)
+                {
+                    _holdLeft = holdEnd - Time.realtimeSinceStartup;
+                    _editDt = 0f;
+                    UpdateCamera();
+                    UpdateOverlay(Elapsed);
+                    yield return null;
+                }
+                _holdLeft = 0f;
+            }
+
             if (_music != null)
             {
-                _music.time = Mathf.Min(MusicStart, Music.length - 1f);
+                _music.time = Mathf.Min(MusicStart + t0, Music.length - 1f);
                 _music.Play();
             }
             _gameClock = 0f;
-            foreach (var a in _actors) a.SpawnGameTime = 0f;
+            foreach (var a in _actors) a.SpawnGameTime = a.TakeStart = 0f;
 
-            while (Elapsed < TotalDuration)
+            // Starting part way into a segment (a take's pre-roll): robots replaying takes pick them up from there.
+            float into = t0 - Shots[setupShot].Start;
+            if (into > 0.01f)
+            {
+                foreach (var a in _actors)
+                {
+                    if (a.Take == null || a.Go == null) continue;
+                    a.TakeStart = -into;
+                    while (a.TakeCursor + 1 < a.Take.Samples.Count && a.Take.Samples[a.TakeCursor + 1].T <= into) a.TakeCursor++;
+                    var at = a.Take.Samples[a.TakeCursor];
+                    Teleport(a, new Vector3(at.Px, 0f, at.Pz), at.Yaw);
+                }
+            }
+
+            while (Elapsed < endAt)
             {
                 // deltaTime is scaled by the timeScale that was set last frame; undo it for the edit clock.
                 float scale = Time.timeScale > 0.0001f ? Time.timeScale : 1f;
@@ -465,19 +583,27 @@ namespace MoSim.Showcase
                 if (a.Pad != null && a.Pad.added) InputSystem.QueueStateEvent(a.Pad, a.State);
             }
             RestoreTime();
+            if (RunMode == Mode.DriveTake)
+            {
+                if (_recording != null && _recording.Samples.Count > 10) CompletedTake = _recording;
+                else Debug.LogWarning("[ArkansasShowcase] Nothing was recorded for the take");
+            }
             IsFinished = true;
         }
 
         // =====================================================================================
         // Shots
 
+        private int ShotAt(float t)
+        {
+            for (int i = 0; i < Shots.Length; i++)
+                if (t < Shots[i].End) return i;
+            return Shots.Length - 1;
+        }
+
         private void UpdateShot()
         {
-            int next = Shots.Length - 1;
-            for (int i = 0; i < Shots.Length; i++)
-            {
-                if (Elapsed < Shots[i].End) { next = i; break; }
-            }
+            int next = ShotAt(Elapsed);
             if (next != _shot) EnterShot(next);
         }
 
@@ -647,6 +773,222 @@ namespace MoSim.Showcase
                     break;
                 }
             }
+
+            if (IsSegmentStart(shot.Id)) BeginSegment(shot.Id);
+        }
+
+        // =====================================================================================
+        // Driven takes
+
+        private const float PreRoll = 3f;           // seconds of the video before a driven segment, the countdown over them
+        private const float TakeGain = 2.5f;        // 1/s: how hard a replaying robot closes on the recorded path
+        private const float TakeMaxCorrection = 1.5f; // m/s
+        private float _takeGoAt;                    // edit time the driven segment starts
+        private float _takeEndAt;                   // and ends
+        private float _holdLeft;                    // countdown before the clock starts (cold open)
+        private ShowcaseTake _recording;
+        private Gamepad _driverPad;
+
+        private float PreRollStart(int first)
+        {
+            var id = Shots[first].Id;
+            float start = Shots[first].Start;
+            float t0 = start - PreRoll;
+            // early enough for every robot its first shot loads off camera
+            foreach (var (shot, _) in LoadedShots)
+                if (shot == id) t0 = Mathf.Min(t0, StageAt(shot, start) - 0.2f);
+            return Mathf.Max(0f, t0);
+        }
+
+        // On the cut into a segment its robots pick up their takes (or, for the one being driven, start recording).
+        private void BeginSegment(ShotId id)
+        {
+            string segment = id.ToString();
+            foreach (var a in _actors)
+            {
+                if (a.Staged || a.Go == null) continue;
+                a.Take = null;
+                a.Driven = false;
+                a.TakeStart = _gameClock;
+                a.TakeCursor = 0;
+                a.GroundY = a.Go.transform.position.y;
+                if (RunMode == Mode.DriveTake && a.Team == TakeTeam && segment == TakeSegment)
+                {
+                    a.Driven = true;
+                    _recording = new ShowcaseTake
+                    {
+                        Segment = segment, Team = a.Team, Track = Track.ToString(),
+                        Recorded = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+                    };
+                }
+                else if (Takes != null && Takes.TryGetValue(ShowcaseTake.Key(segment, a.Team), out var take) && take.Samples.Count > 1)
+                {
+                    a.Take = take;
+                }
+            }
+        }
+
+        // The person's controller: whichever real one (not a showcase pad) was last touched.
+        private Gamepad DriverPad()
+        {
+            foreach (var p in Gamepad.all)
+            {
+                if (p == _driverPad || p.name.StartsWith("ShowcasePad_")) continue;
+                if (p.leftStick.ReadUnprocessedValue().magnitude > 0.3f || p.rightStick.ReadUnprocessedValue().magnitude > 0.3f ||
+                    p.leftTrigger.isPressed || p.rightTrigger.isPressed || p.buttonSouth.isPressed || p.startButton.isPressed)
+                    _driverPad = p;
+            }
+            if (_driverPad == null || !_driverPad.added)
+            {
+                _driverPad = null;
+                foreach (var p in Gamepad.all)
+                    if (!p.name.StartsWith("ShowcasePad_")) { _driverPad = p; break; }
+            }
+            return _driverPad;
+        }
+
+        private GamepadState ReadDriver(Actor a)
+        {
+            var pad = DriverPad();
+            if (pad == null) return default;
+            Vector2 left = pad.leftStick.ReadUnprocessedValue();
+            if (TakeFieldCentric)
+            {
+                // seen from the blue driver station: stick up drives toward the red end (-x), right toward +z
+                Vector3 world = new Vector3(-left.y, 0f, left.x);
+                Vector3 local = Quaternion.Inverse(Quaternion.Euler(0f, a.Go.transform.eulerAngles.y, 0f)) * world;
+                left = new Vector2(local.x, local.z);
+            }
+            uint buttons = 0;
+            for (int i = 0; i <= (int)GamepadButton.Select; i++)
+            {
+                var b = (GamepadButton)i;
+                if (b == GamepadButton.Start || b == GamepadButton.Select) continue; // restart / pause the match
+                if (pad[b].isPressed) buttons |= 1u << i;
+            }
+            return new GamepadState
+            {
+                leftStick = left,
+                rightStick = pad.rightStick.ReadUnprocessedValue(),
+                leftTrigger = pad.leftTrigger.ReadUnprocessedValue(),
+                rightTrigger = pad.rightTrigger.ReadUnprocessedValue(),
+                buttons = buttons,
+            };
+        }
+
+        // Replays a take: the buttons and triggers as they were, and sticks that drive the recorded motion plus a
+        // correction toward where the robot was at this moment, so fuel bumping it differently doesn't add up.
+        private GamepadState ReplayTake(Actor a, float t)
+        {
+            var samples = a.Take.Samples;
+            int prev = a.TakeCursor;
+            while (a.TakeCursor + 1 < samples.Count && samples[a.TakeCursor + 1].T <= t) a.TakeCursor++;
+            int i = a.TakeCursor;
+            var s0 = samples[i];
+            var s1 = samples[Mathf.Min(i + 1, samples.Count - 1)];
+            float k = s1.T > s0.T ? Mathf.Clamp01((t - s0.T) / (s1.T - s0.T)) : 0f;
+            bool over = t > a.Take.Duration;
+
+            // a quick tap that started and ended between two frames still gets a frame
+            uint buttons = s0.Buttons;
+            for (int j = Mathf.Max(1, prev + 1); j <= i; j++) buttons |= samples[j].Buttons & ~samples[j - 1].Buttons;
+
+            Vector2 left = over ? Vector2.zero : Vector2.Lerp(new Vector2(s0.Lx, s0.Ly), new Vector2(s1.Lx, s1.Ly), k);
+            Vector2 right = over ? Vector2.zero : Vector2.Lerp(new Vector2(s0.Rx, s0.Ry), new Vector2(s1.Rx, s1.Ry), k);
+            Vector3 recPos = Vector3.Lerp(new Vector3(s0.Px, s0.Py, s0.Pz), new Vector3(s1.Px, s1.Py, s1.Pz), k);
+            float recYaw = Mathf.LerpAngle(s0.Yaw, s1.Yaw, k);
+
+            var tr = a.Go.transform;
+            float yaw = tr.eulerAngles.y;
+            float vmax = a.MaxSpeed > 0.1f ? a.MaxSpeed : 4f;
+
+            // Drive speed = stick^2 x top speed (exponent 2, see Spawn) after the stick deadzone. The recorded stick
+            // turned back into the field velocity it asked for, plus the correction, turned into a stick again.
+            Vector2 e = StickEffective(left);
+            Vector3 v = Quaternion.Euler(0f, recYaw, 0f) * new Vector3(e.x, 0f, e.y) * (e.magnitude * vmax);
+            Vector3 err = recPos - tr.position;
+            err.y = 0f;
+            v += Vector3.ClampMagnitude(err * TakeGain, TakeMaxCorrection);
+            Vector3 local = Quaternion.Inverse(Quaternion.Euler(0f, yaw, 0f)) * v;
+            Vector2 flat = new Vector2(local.x, local.z);
+            float mag = Mathf.Sqrt(Mathf.Clamp01(flat.magnitude / vmax));
+            left = StickRaw(flat.sqrMagnitude > 1e-8f ? flat.normalized * mag : Vector2.zero);
+
+            // turning: the recorded stick plus a nudge toward the recorded heading
+            float rot = AxisEffective(right.x) + Mathf.Clamp(Mathf.DeltaAngle(yaw, recYaw) / 90f, -0.35f, 0.35f);
+            right.x = AxisRaw(Mathf.Clamp(rot, -1f, 1f));
+
+            return new GamepadState { leftStick = left, rightStick = right, leftTrigger = s0.Lt, rightTrigger = s0.Rt, buttons = buttons };
+        }
+
+        private static float DeadMin => InputSystem.settings.defaultDeadzoneMin;
+        private static float DeadMax => InputSystem.settings.defaultDeadzoneMax;
+
+        private static float AxisEffective(float raw)
+        {
+            float m = Mathf.Abs(raw);
+            return m < DeadMin ? 0f : Mathf.Sign(raw) * Mathf.Clamp01((m - DeadMin) / (DeadMax - DeadMin));
+        }
+
+        private static float AxisRaw(float effective) =>
+            Mathf.Abs(effective) < 1e-4f ? 0f : Mathf.Sign(effective) * (DeadMin + Mathf.Abs(effective) * (DeadMax - DeadMin));
+
+        private static Vector2 StickEffective(Vector2 raw)
+        {
+            float m = raw.magnitude;
+            return m < DeadMin ? Vector2.zero : raw / m * Mathf.Clamp01((m - DeadMin) / (DeadMax - DeadMin));
+        }
+
+        private static Vector2 StickRaw(Vector2 effective)
+        {
+            float m = effective.magnitude;
+            return m < 1e-4f ? Vector2.zero : effective / m * (DeadMin + m * (DeadMax - DeadMin));
+        }
+
+        private static TakeSample Sample(float t, GamepadState s, Transform tr) => new TakeSample
+        {
+            T = t,
+            Lx = s.leftStick.x, Ly = s.leftStick.y, Rx = s.rightStick.x, Ry = s.rightStick.y,
+            Lt = s.leftTrigger, Rt = s.rightTrigger, Buttons = s.buttons,
+            Px = tr.position.x, Py = tr.position.y, Pz = tr.position.z, Yaw = tr.eulerAngles.y,
+        };
+
+        private void DriveTake(Actor a)
+        {
+            float t = _gameClock - a.TakeStart;
+            GamepadState s;
+            if (a.Driven)
+            {
+                s = ReadDriver(a);
+                _recording?.Samples.Add(Sample(t, s, a.Go.transform));
+            }
+            else
+            {
+                s = ReplayTake(a, t);
+            }
+
+            // 5454 never passes its own aim / spin-up check here (see Drive), so the trigger fires it in manual too
+            if (a.Team == Obsidian.Number && s.rightTrigger > 0.5f) s.buttons |= 1u << (int)GamepadButton.LeftShoulder;
+            if (CurrentId == ShotId.ClimbObsidian) SetClimberHeight(a);
+
+            if (a.Repress)
+            {
+                // same as the scripts (see Drive): triggers and manual shoot let go for a frame, sticks nudged
+                a.Repress = false;
+                s.leftTrigger = s.rightTrigger = 0f;
+                s.buttons &= ~(1u << (int)GamepadButton.LeftShoulder);
+                s.leftStick *= 0.97f;
+                s.rightStick *= 0.97f;
+            }
+            a.State = s;
+        }
+
+        // 5454's climber raised just far enough that the low rung sits in the middle of the hook (see ClimbDrive)
+        private void SetClimberHeight(Actor a)
+        {
+            if (!(a.Robot is Obsidian obs) || ClimberExtendField == null) return;
+            float mid = a.GroundY + 0.5f * (HookFloorY + HookRoofY);
+            ClimberExtendField.SetValue(obs, Mathf.Clamp((_rungY - mid) / 0.0254f, 5f, 9.5f));
         }
 
         private void Schedule(float editTime, Action run) => _pending.Add(new Pending { At = editTime, Run = run });
@@ -877,6 +1219,12 @@ namespace MoSim.Showcase
             a.Plan = plan;
             a.PathIndex = pathIndex;
             a.ShootAt = 0f; // it was already shooting
+            // a take carries on through the swap (the segment goes on)
+            a.Take = old.Take;
+            a.Driven = old.Driven;
+            a.TakeStart = old.TakeStart;
+            a.TakeCursor = old.TakeCursor;
+            a.GroundY = old.GroundY;
         }
 
         private Actor Deploy(ShotId shot, int team, Script script)
@@ -1128,8 +1476,10 @@ namespace MoSim.Showcase
             robot.DriverStationCam = null;
             robot.SetGameplayInputEnabled(true);
 
+            var drivetrain = go.GetComponentInChildren<RobotFramework.Controllers.Drivetrain.DriveController>();
             var actor = new Actor
             {
+                MaxSpeed = drivetrain != null ? drivetrain.GetMaxVelocity() : 4f,
                 Name = go.name,
                 Team = team,
                 Script = script,
@@ -1642,6 +1992,12 @@ namespace MoSim.Showcase
 
         private void Drive(Actor a, float st)
         {
+            if (a.Driven || a.Take != null)
+            {
+                DriveTake(a);
+                return;
+            }
+
             bool intake = false, shoot = false, dpadUp = false, dpadDown = false, manual = false;
             Vector2 stick = Vector2.zero;
             float rot = 0f;
@@ -1913,7 +2269,12 @@ namespace MoSim.Showcase
         {
             if (_cam == null) return;
 
-            var c = ComputeShot();
+            if (RunMode != Mode.Record && Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame)
+            {
+                TakeDriverStationCam = !TakeDriverStationCam;
+                _snapCamera = true;
+            }
+            var c = RunMode != Mode.Record && TakeDriverStationCam ? DriverStationShot() : ComputeShot();
             if (_snapCamera)
             {
                 _snapCamera = false;
@@ -1966,6 +2327,19 @@ namespace MoSim.Showcase
                 _vignette.intensity.overrideState = cold || Elapsed >= EndCardStart;
                 _vignette.intensity.value = cold ? Mathf.Lerp(0.55f, 0.38f, Mathf.InverseLerp(_coldStart, _drop, Elapsed)) : 0.42f;
             }
+        }
+
+        // Drive view for takes: from over the blue driver station wall, panning part way toward the driven robot.
+        private CamShot DriverStationShot()
+        {
+            Vector3 look = new Vector3(2.5f, 0.3f, 0f);
+            foreach (var a in _actors)
+            {
+                if (a.Go == null || !(a.Driven || (RunMode == Mode.PreviewTake && a.Take != null))) continue;
+                look = Vector3.Lerp(look, a.Go.transform.position, 0.6f);
+                break;
+            }
+            return new CamShot { Pos = new Vector3(9.6f, 2.6f, 0f), Look = look, Fov = 62f, Follow = 0.3f };
         }
 
         private static Vector3 Orbit(Vector3 center, float radius, float height, float angleDeg)
@@ -2286,6 +2660,47 @@ namespace MoSim.Showcase
 
             _flash = FullScreen(root, "Flash", Color.white);
             _finalFade = FullScreen(root, "FinalFade", Color.black);
+            if (RunMode != Mode.Record) BuildTakeHud(root);
+        }
+
+        private TextMeshProUGUI _hudInfo, _hudTime, _hudCount, _hudHelp;
+
+        private void BuildTakeHud(Transform root)
+        {
+            TextMeshProUGUI Hud(string name, float size, TextAlignmentOptions align, Vector2 anchor, Vector2 pos, Vector2 box)
+            {
+                var t = MakeText(name, size, Color.white, align, 2f);
+                var rt = t.rectTransform;
+                rt.SetParent(root, false);
+                rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
+                rt.sizeDelta = box;
+                rt.anchoredPosition = pos;
+                return t;
+            }
+            _hudInfo = Hud("TakeInfo", 30f, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(40f, -16f), new Vector2(1500f, 50f));
+            _hudTime = Hud("TakeTime", 30f, TextAlignmentOptions.TopRight, new Vector2(1f, 1f), new Vector2(-40f, -16f), new Vector2(600f, 50f));
+            _hudCount = Hud("TakeCount", 260f, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 320f));
+            _hudHelp = Hud("TakeHelp", 24f, TextAlignmentOptions.BottomLeft, Vector2.zero, new Vector2(40f, 14f), new Vector2(1700f, 40f));
+        }
+
+        private void UpdateTakeHud(float t)
+        {
+            string label = TakeSegment;
+            foreach (var seg in Segments)
+                if (seg.shot.ToString() == TakeSegment) label = seg.label;
+            bool driving = RunMode == Mode.DriveTake;
+            float toGo = _holdLeft + (_takeGoAt - t);
+            bool live = toGo <= 0f;
+            string noPad = driving && DriverPad() == null ? "   <color=#ff4060>NO CONTROLLER FOUND</color>" : "";
+            _hudInfo.text = driving
+                ? $"{(live ? "<color=#ff2040>REC</color>" : "READY")}   DRIVING {TakeTeam}  |  {label.ToUpper()}{noPad}"
+                : $"PREVIEW  |  {label.ToUpper()}";
+            _hudTime.text = live ? $"{Mathf.Max(0f, _takeEndAt - t):F1}s LEFT" : "";
+            _hudCount.text = !driving ? "" : toGo > 0f ? Mathf.CeilToInt(toGo).ToString() : "GO";
+            SetAlpha(_hudCount, toGo > 0f ? 0.9f : Mathf.Clamp01((toGo + 0.6f) / 0.3f));
+            _hudHelp.text = driving
+                ? "C: SWAP CAMERA (SHOT / DRIVER STATION)      STOP PLAY MODE TO THROW THE TAKE AWAY"
+                : "C: SWAP CAMERA (SHOT / DRIVER STATION)";
         }
 
         private static Image FullScreen(Transform parent, string name, Color color)
@@ -2579,6 +2994,8 @@ namespace MoSim.Showcase
                 }
                 _ecTitle.characterSpacing = Mathf.Lerp(40f, 8f, EaseOutCubic(Mathf.Clamp01((lt - 0.12f) / 0.9f)));
             }
+
+            if (_hudInfo != null) UpdateTakeHud(t);
         }
 
         private static void SetAlpha(Graphic g, float a)

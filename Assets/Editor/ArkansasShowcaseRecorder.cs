@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using MoSim.Showcase;
@@ -32,6 +33,13 @@ namespace MoSim.EditorTools
         // The second edit, cut to Vivaldi's "Winter" (guitar version): its track lives in its own folder.
         private const string VivaldiMusicFolder = "Assets/Showcase/MusicVivaldi";
         private const string TrackKey = "MoSim.ArkansasShowcase.Track";
+        private const string ModeKey = "MoSim.ArkansasShowcase.Mode";
+        private const string SegmentKey = "MoSim.ArkansasShowcase.Segment";
+        private const string TakeTeamKey = "MoSim.ArkansasShowcase.TakeTeam";
+        private const string FieldCentricKey = "MoSim.ArkansasShowcase.FieldCentric";
+        private const string DsCamKey = "MoSim.ArkansasShowcase.DsCam";
+        // Driven takes, one folder per cut: <segment>_<team>.json (the take before it is kept as .prev.json).
+        public const string TakesRoot = "Assets/Showcase/Takes";
 
         private static AudioClip LoadMusic(string folder)
         {
@@ -52,6 +60,8 @@ namespace MoSim.EditorTools
 
         private static bool _active;
         private static bool _recordingStarted;
+        private static ArkansasShowcaseDirector.Mode _mode;
+        public static string LastTakeMessage { get; private set; }
         private static ArkansasShowcaseDirector _director;
         private static RecorderController _recorder;
         private static string _outputFileBase;
@@ -70,7 +80,27 @@ namespace MoSim.EditorTools
 
         public static string Run() => Run(ArkansasShowcaseDirector.Soundtrack.ThisIsNew);
 
-        public static string Run(ArkansasShowcaseDirector.Soundtrack track)
+        public static string Run(ArkansasShowcaseDirector.Soundtrack track) => Launch(track, ArkansasShowcaseDirector.Mode.Record);
+
+        /// <summary>Runs one segment of the cut and records <paramref name="team"/>'s robot driven from your controller.</summary>
+        public static string DriveTake(ArkansasShowcaseDirector.Soundtrack track, string segment, int team, bool fieldCentric, bool driverStationCam)
+        {
+            SessionState.SetString(SegmentKey, segment);
+            SessionState.SetInt(TakeTeamKey, team);
+            SessionState.SetBool(FieldCentricKey, fieldCentric);
+            SessionState.SetBool(DsCamKey, driverStationCam);
+            return Launch(track, ArkansasShowcaseDirector.Mode.DriveTake);
+        }
+
+        /// <summary>Runs one segment of the cut with its takes, no recording.</summary>
+        public static string PreviewTake(ArkansasShowcaseDirector.Soundtrack track, string segment, bool driverStationCam)
+        {
+            SessionState.SetString(SegmentKey, segment);
+            SessionState.SetBool(DsCamKey, driverStationCam);
+            return Launch(track, ArkansasShowcaseDirector.Mode.PreviewTake);
+        }
+
+        private static string Launch(ArkansasShowcaseDirector.Soundtrack track, ArkansasShowcaseDirector.Mode mode)
         {
             if (EditorApplication.isPlaying)
                 return "Already in Play Mode; stop Play Mode first.";
@@ -85,9 +115,74 @@ namespace MoSim.EditorTools
 
             SessionState.SetBool(PendingKey, true);
             SessionState.SetInt(TrackKey, (int)track);
+            SessionState.SetInt(ModeKey, (int)mode);
             EditorApplication.delayCall += () => { EditorApplication.isPlaying = true; };
-            return "Starting Rebuilt showcase & recording...";
+            return mode == ArkansasShowcaseDirector.Mode.Record ? "Starting Rebuilt showcase & recording..." : "Starting the segment...";
         }
+
+        // ---------------------------------------------------------------- takes on disk
+
+        public static string TakesFolder(ArkansasShowcaseDirector.Soundtrack track) => $"{TakesRoot}/{track}";
+
+        public static string TakePath(ArkansasShowcaseDirector.Soundtrack track, string segment, int team) =>
+            $"{TakesFolder(track)}/{ShowcaseTake.FileName(segment, team)}";
+
+        public static string PrevTakePath(ArkansasShowcaseDirector.Soundtrack track, string segment, int team) =>
+            Path.ChangeExtension(TakePath(track, segment, team), ".prev.json");
+
+        public static ShowcaseTake ReadTake(string assetPath)
+        {
+            string file = Path.Combine(ProjectRoot, assetPath);
+            if (!File.Exists(file)) return null;
+            try { return JsonUtility.FromJson<ShowcaseTake>(File.ReadAllText(file)); }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[ArkansasShowcase] Could not read take {assetPath}: {e.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>The takes a run of this cut uses: its own, and the other cut's where it has none.</summary>
+        public static Dictionary<string, ShowcaseTake> LoadTakes(ArkansasShowcaseDirector.Soundtrack track)
+        {
+            var takes = new Dictionary<string, ShowcaseTake>();
+            var other = track == ArkansasShowcaseDirector.Soundtrack.VivaldiWinter
+                ? ArkansasShowcaseDirector.Soundtrack.ThisIsNew : ArkansasShowcaseDirector.Soundtrack.VivaldiWinter;
+            foreach (var t in new[] { track, other })
+            {
+                foreach (var seg in ArkansasShowcaseDirector.Segments)
+                {
+                    foreach (int team in seg.teams)
+                    {
+                        string key = ShowcaseTake.Key(seg.shot.ToString(), team);
+                        if (takes.ContainsKey(key)) continue;
+                        var take = ReadTake(TakePath(t, seg.shot.ToString(), team));
+                        if (take != null && take.Samples != null && take.Samples.Count > 1) takes[key] = take;
+                    }
+                }
+            }
+            return takes;
+        }
+
+        private static void SaveTake(ShowcaseTake take)
+        {
+            if (take == null)
+            {
+                LastTakeMessage = "Nothing was recorded.";
+                return;
+            }
+            var track = (ArkansasShowcaseDirector.Soundtrack)SessionState.GetInt(TrackKey, 0);
+            string path = TakePath(track, take.Segment, take.Team);
+            string file = Path.Combine(ProjectRoot, path);
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            if (File.Exists(file)) File.Copy(file, Path.Combine(ProjectRoot, PrevTakePath(track, take.Segment, take.Team)), true);
+            File.WriteAllText(file, JsonUtility.ToJson(take));
+            LastTakeMessage = $"Saved {take.Team} {take.Segment} ({take.Duration:F1}s, {take.Samples.Count} frames) to {path}";
+            Debug.Log($"[ArkansasShowcase] {LastTakeMessage}");
+            EditorApplication.delayCall += AssetDatabase.Refresh;
+        }
+
+        private static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
 
         public static string Status()
         {
@@ -95,6 +190,8 @@ namespace MoSim.EditorTools
                 return $"Not playing. Last output: {_outputFileBase}.mp4";
             if (!_active || _director == null)
                 return "Playing, showcase not active.";
+            if (_mode != ArkansasShowcaseDirector.Mode.Record)
+                return $"{_mode} {_director.TakeTeam} {_director.TakeSegment}: {_director.Elapsed:F1}s";
             return $"Playing: ready={_director.IsReady} recording={_recordingStarted} elapsed={_director.Elapsed:F1}s/{_director.DurationSeconds:F1}s finished={_director.IsFinished}";
         }
 
@@ -107,6 +204,8 @@ namespace MoSim.EditorTools
             }
             else if (state == PlayModeStateChange.ExitingPlayMode)
             {
+                if (_active && _mode == ArkansasShowcaseDirector.Mode.DriveTake)
+                    LastTakeMessage = "Stopped before the segment ended: that take was thrown away.";
                 CleanupRecorder();
                 _active = false;
                 _recordingStarted = false;
@@ -127,6 +226,16 @@ namespace MoSim.EditorTools
             _director.Track = (ArkansasShowcaseDirector.Soundtrack)SessionState.GetInt(TrackKey, 0);
             bool vivaldi = _director.Track == ArkansasShowcaseDirector.Soundtrack.VivaldiWinter;
             if (IncludeMusic) _director.Music = LoadMusic(vivaldi ? VivaldiMusicFolder : CustomMusicFolder);
+            _mode = (ArkansasShowcaseDirector.Mode)SessionState.GetInt(ModeKey, 0);
+            _director.RunMode = _mode;
+            _director.WaitForRecorder = _mode == ArkansasShowcaseDirector.Mode.Record;
+            _director.TakeSegment = SessionState.GetString(SegmentKey, "");
+            _director.TakeTeam = SessionState.GetInt(TakeTeamKey, 0);
+            _director.TakeFieldCentric = SessionState.GetBool(FieldCentricKey, true);
+            _director.TakeDriverStationCam = SessionState.GetBool(DsCamKey, false);
+            _director.Takes = LoadTakes(_director.Track);
+            if (_director.Takes.Count > 0)
+                Debug.Log($"[ArkansasShowcase] Driven takes: {string.Join(", ", _director.Takes.Keys)}");
             _active = true;
             _recordingStarted = false;
         }
@@ -137,7 +246,7 @@ namespace MoSim.EditorTools
 
             if (!_recordingStarted && _director.IsReady)
             {
-                StartRecorder();
+                if (_mode == ArkansasShowcaseDirector.Mode.Record) StartRecorder();
                 _recordingStarted = true;
                 _director.RecorderStarted = true;
             }
@@ -146,7 +255,10 @@ namespace MoSim.EditorTools
                 CleanupRecorder();
                 _active = false;
                 _recordingStarted = false;
-                Debug.Log($"[ArkansasShowcase] Recording complete: {_outputFileBase}.mp4");
+                if (_mode == ArkansasShowcaseDirector.Mode.Record)
+                    Debug.Log($"[ArkansasShowcase] Recording complete: {_outputFileBase}.mp4");
+                else if (_mode == ArkansasShowcaseDirector.Mode.DriveTake)
+                    SaveTake(_director.CompletedTake);
                 EditorApplication.isPlaying = false;
             }
         }

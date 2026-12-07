@@ -1057,16 +1057,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -2005,13 +2005,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 274018074033390789}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.66639763, y: 0.23651326, z: -0.6661266, w: -0.23717308}
-  m_LocalPosition: {x: 0.025, y: 0.326, z: -0.076}
+  m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 0.025, y: 0.3488, z: -0.076}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8030504877892615940}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!114 &1635441903194637697
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2139,7 +2139,7 @@ Transform:
   m_GameObject: {fileID: 279233123566489393}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071067, y: -0.00000006181724, z: 7.192023e-15, w: -0.7071069}
-  m_LocalPosition: {x: 0.21710503, y: 0.121665135, z: -0.012572477}
+  m_LocalPosition: {x: 0.2143, y: 0.121665135, z: -0.0126}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3878,14 +3878,14 @@ MonoBehaviour:
   brakeModeMultiplyer: 1
   ignoreDisabledMode: 0
   lockJointOnDisable: 1
-  movementAudioClip: {fileID: 0}
-  audioErrorThreshold: 3
+  movementAudioClip: {fileID: 8300000, guid: 7950062213654a4882ad915b55fafaea, type: 3}
+  audioErrorThreshold: 0.25
   audioErrorDeltaThreshold: 25
-  movementAudioPitchRange: {x: 0.95, y: 1.1}
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioPitchRange: {x: 0.8, y: 1.1}
+  movementAudioVolumeRange: {x: 0.5, y: 0.7}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
-  audioResponseExponent: 0.75
+  audioResponseExponent: 0.2
   debugPrint: 0
   DebugErrorDeltaInt: 0
   CurrentValue: 0
@@ -7473,7 +7473,6 @@ Transform:
   - {fileID: 8749505444907781067}
   - {fileID: 8885656694523214600}
   - {fileID: 543406469116968397}
-  - {fileID: 7091429469484808130}
   m_Father: {fileID: 5327492746539632871}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1017415716704122899
@@ -10780,7 +10779,7 @@ Transform:
   m_GameObject: {fileID: 1423422293725951750}
   serializedVersion: 2
   m_LocalRotation: {x: 0.5023018, y: 0.5023031, z: -0.49768624, w: 0.49768752}
-  m_LocalPosition: {x: 0.2922905, y: -0.16334547, z: -0.61442447}
+  m_LocalPosition: {x: 0.292, y: -0.163, z: -0.612}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10993,7 +10992,7 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 9378423fe1c50f0419b9380e03b4ef96, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
@@ -11933,16 +11932,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 955111d14d401314bb1427d32d2d78b5, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.2, y: 0.5}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -13308,16 +13307,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -13391,16 +13390,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -14646,7 +14645,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 0.5
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -14660,16 +14659,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -15720,16 +15719,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -15789,7 +15788,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 0.5
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -15803,16 +15802,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -17203,16 +17202,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -17885,8 +17884,9 @@ GameObject:
   m_Component:
   - component: {fileID: 697884868497086469}
   - component: {fileID: 7001825437569397557}
+  - component: {fileID: 7637278633562405470}
   m_Layer: 0
-  m_Name: Kicker Roller
+  m_Name: 5454 thuck kicker roller
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -17958,6 +17958,24 @@ MonoBehaviour:
   trajectoryTracer: 0
   realRpm: 0
   TargetRpm: 0
+--- !u!114 &7637278633562405470
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2304662498256347586}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9531d0cdcddf12340a7eaeb4e9561d77, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  gamePieceLayers:
+    serializedVersion: 2
+    m_Bits: 4096
+  audioClip: {fileID: 8300000, guid: a74bafec6199d96498ef413a80fcb491, type: 3}
+  pitch: 1.1
+  volume: 0.35
 --- !u!1 &2310944649611804771
 GameObject:
   m_ObjectHideFlags: 0
@@ -19160,16 +19178,16 @@ MonoBehaviour:
     jointAxis: 1
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -21162,7 +21180,7 @@ Transform:
   m_GameObject: {fileID: 2816720450774306741}
   serializedVersion: 2
   m_LocalRotation: {x: -0.66639763, y: 0.23651326, z: -0.6661266, w: -0.23717308}
-  m_LocalPosition: {x: -0.039983984, y: 0.30605838, z: -0.07608436}
+  m_LocalPosition: {x: -0.0394, y: 0.3056, z: -0.0761}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -21229,7 +21247,7 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 9378423fe1c50f0419b9380e03b4ef96, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
@@ -21238,7 +21256,7 @@ MonoBehaviour:
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -24556,7 +24574,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 0.5
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -24570,16 +24588,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -24639,7 +24657,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 0.5
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -24653,16 +24671,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -25587,7 +25605,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 0.5
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -25601,16 +25619,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -25814,7 +25832,7 @@ Transform:
   m_GameObject: {fileID: 3486894292203612445}
   serializedVersion: 2
   m_LocalRotation: {x: 1, y: -0.00000004371139, z: -0.00000004371139, w: 1.9106855e-15}
-  m_LocalPosition: {x: -0.00009039123, y: -0.0015248281, z: 0.07632752}
+  m_LocalPosition: {x: -0.00009039123, y: 0.0007, z: 0.0712}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -26153,7 +26171,7 @@ Transform:
   m_GameObject: {fileID: 3551230449168564022}
   serializedVersion: 2
   m_LocalRotation: {x: 0.5023018, y: 0.5023031, z: -0.49768624, w: 0.49768752}
-  m_LocalPosition: {x: -0.31559497, y: -0.16334547, z: -0.61442447}
+  m_LocalPosition: {x: -0.316, y: -0.163, z: -0.613}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -28589,16 +28607,16 @@ MonoBehaviour:
     jointAxis: 0
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: ce8546bc12ee49388c06a5d3d99a5988, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.2, y: 0.5}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -28849,7 +28867,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 0.5
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -28863,16 +28881,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -32122,7 +32140,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 0.5
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -32136,16 +32154,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -33822,11 +33840,11 @@ MonoBehaviour:
   brakeModeMultiplyer: 1
   ignoreDisabledMode: 0
   lockJointOnDisable: 1
-  movementAudioClip: {fileID: 0}
-  audioErrorThreshold: 3
+  movementAudioClip: {fileID: 8300000, guid: cb8d8d915a441054fadbac47f444da5b, type: 3}
+  audioErrorThreshold: 0.25
   audioErrorDeltaThreshold: 25
   movementAudioPitchRange: {x: 0.95, y: 1.1}
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.9, y: 1}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
@@ -34365,16 +34383,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -35171,7 +35189,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 0.5
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -35185,16 +35203,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -35363,7 +35381,7 @@ Transform:
   m_GameObject: {fileID: 4705729746218324058}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0.052600015}
+  m_LocalPosition: {x: 0, y: -0.0008, z: 0.052600015}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -35392,7 +35410,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 0.5
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -35406,16 +35424,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -35447,7 +35465,7 @@ Transform:
   m_GameObject: {fileID: 4720914872494655089}
   serializedVersion: 2
   m_LocalRotation: {x: -0.17364818, y: -0.000000007590396, z: 0.9848078, w: -0.000000043047315}
-  m_LocalPosition: {x: -0.23623616, y: -0.44529375, z: 0.052902676}
+  m_LocalPosition: {x: -0.236, y: -0.443, z: 0.052}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -39543,59 +39561,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &5310665709071946959
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7091429469484808130}
-  - component: {fileID: 2103939156385246278}
-  m_Layer: 0
-  m_Name: Fuel Deflector (motor pocket)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &7091429469484808130
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5310665709071946959}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0.92108244, y: -0.3893676, z: 0.000000040261792, w: 0.000000017019802}
-  m_LocalPosition: {x: -0.25208244, y: -0.29705697, z: -0.15237246}
-  m_LocalScale: {x: 1, y: 1, z: 0.9999999}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 6928842393874316570}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &2103939156385246278
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5310665709071946959}
-  m_Material: {fileID: 13400000, guid: 7753f476d8594a0498685718bfc29b13, type: 2}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.24397746, y: 0.02, z: 0.114999995}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &5333815838785180904
 GameObject:
   m_ObjectHideFlags: 0
@@ -46207,7 +46172,7 @@ Transform:
   m_GameObject: {fileID: 6220779081579884619}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071069, y: -0.00000003090862, z: 0.7071067, w: 0.00000003090862}
-  m_LocalPosition: {x: 0.13389459, y: 0.117410645, z: -0.055117466}
+  m_LocalPosition: {x: 0.1333, y: 0.1175, z: -0.055117466}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -50421,7 +50386,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 0.5
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -50435,16 +50400,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -51476,16 +51441,16 @@ MonoBehaviour:
     jointAxis: 1
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -57097,7 +57062,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 0.5
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -57111,16 +57076,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -57715,16 +57680,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -58201,7 +58166,7 @@ Transform:
   m_GameObject: {fileID: 8040073249755746013}
   serializedVersion: 2
   m_LocalRotation: {x: 1, y: -0.00000004371139, z: -0.00000004371139, w: 1.9106855e-15}
-  m_LocalPosition: {x: -0.000090397894, y: -0.0015248285, z: 0.00012754649}
+  m_LocalPosition: {x: -0.000090397894, y: -0.0061, z: 0.00012754649}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -58807,16 +58772,16 @@ MonoBehaviour:
     jointAxis: 0
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: ce8546bc12ee49388c06a5d3d99a5988, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.2, y: 0.5}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -60715,7 +60680,7 @@ Transform:
   m_GameObject: {fileID: 8297093547877959097}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071067, y: 7.1054274e-15, z: -0.00000006181724, w: 0.7071069}
-  m_LocalPosition: {x: -0.066119514, y: 0.11277515, z: -0.10147242}
+  m_LocalPosition: {x: -0.0655, y: 0.1127, z: -0.10147242}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -63628,16 +63593,16 @@ MonoBehaviour:
     jointAxis: 1
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -64436,16 +64401,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -64828,16 +64793,16 @@ MonoBehaviour:
     jointAxis: 2
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -65239,7 +65204,7 @@ MonoBehaviour:
   maxSquish: 2.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3000
+  rpm: 100
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
@@ -65261,16 +65226,16 @@ MonoBehaviour:
     jointAxis: 1
     reversed: 0
     multiplier: 1
-  rollerSound: {fileID: 0}
+  rollerSound: {fileID: 8300000, guid: 4c52ff393dd942d6b78f485e01af2980, type: 3}
   playbackSpeed: 1
   pitchMultiplier: 0.0005
   movementAudioPitchRange: {x: 0.95, y: 1.1}
   volumeMultiplier: 0.0005
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioVolumeRange: {x: 0.05, y: 0.125}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
-  negativeRangeAudio: 0
+  negativeRangeAudio: 1
   atRangeTollerance: 0.02
   trajectoryTracer: 0
   realRpm: 0
@@ -65803,10 +65768,10 @@ MonoBehaviour:
   ignoreDisabledMode: 0
   lockJointOnDisable: 0
   movementAudioClip: {fileID: 0}
-  audioErrorThreshold: 3
+  audioErrorThreshold: 0.25
   audioErrorDeltaThreshold: 25
-  movementAudioPitchRange: {x: 0.95, y: 1.1}
-  movementAudioVolumeRange: {x: 0.1, y: 0.25}
+  movementAudioPitchRange: {x: 0.4, y: 0.5}
+  movementAudioVolumeRange: {x: 0.5, y: 1}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.75
@@ -65843,15 +65808,15 @@ MonoBehaviour:
   useTargetPosition: 0
   referencePoint: {fileID: 4997057051320102005}
   turretAxis: 1
-  angleOffset: 78.092606
+  angleOffset: 78.09261
   flipDirection: 0
   useStartingOffset: 0
   wrappingSettings:
     useNoWrap: 1
-    noWrapMin: -210
-    noWrapMax: 210
+    noWrapMin: -296.9074
+    noWrapMax: 143.0926
   trackContinuously: 1
-  steerFeedFowardConstant: 0
+  steerFeedFowardConstant: 0.5
   currentAngle: 0
 --- !u!1 &9119102771453972479
 GameObject:
@@ -67441,6 +67406,12 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8555372738434930653, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
+      propertyPath: audioMixerGroup
+      value: 
+      objectReference: {fileID: 4093094553572483033, guid: ed4b10d8b69fb1240aaf15a3cba9d0bd,
+        type: 2}
+    - target: {fileID: 8555372738434930653, guid: fac5411432a8c96498487f1fffc06c74,
+        type: 3}
       propertyPath: motor.motorType
       value: 1
       objectReference: {fileID: 0}
@@ -67456,9 +67427,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8555372738434930653, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
+      propertyPath: gearAudioResource
+      value: 
+      objectReference: {fileID: 8300000, guid: affe685e481d252409ce6efa8d637caa, type: 3}
+    - target: {fileID: 8555372738434930653, guid: fac5411432a8c96498487f1fffc06c74,
+        type: 3}
       propertyPath: realWorldWeightLbs
       value: 130
       objectReference: {fileID: 0}
+    - target: {fileID: 8555372738434930653, guid: fac5411432a8c96498487f1fffc06c74,
+        type: 3}
+      propertyPath: treadAudioResource
+      value: 
+      objectReference: {fileID: 8300000, guid: f84b23abcc6821a438a627ed68bbf36c, type: 3}
     - target: {fileID: 8555372738434930653, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
       propertyPath: lateralGripResponse
