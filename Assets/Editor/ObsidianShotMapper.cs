@@ -167,6 +167,7 @@ namespace MoSim.EditorTools
                 case "ramptest": result = RunAutoMap("ramptest"); break;
                 case "disabletest": result = RunAutoMap("disabletest"); break;
                 case "jointlock": result = SetJointLockOnDisable(new[] { "Climber Carriage", "Intake Arm" }); break;
+                case "spawnfix": result = RebuildSpawnSelectPrefabs.Repair(); break;   // 3937 / 5454 spawn select prefabs
                 case "bps": result = RunAutoMap("bps"); break;
                 case "stop": result = Stop(); break;
                 case "unpause": EditorApplication.isPaused = false; result = "Unpaused"; break;

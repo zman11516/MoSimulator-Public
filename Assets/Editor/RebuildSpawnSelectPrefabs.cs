@@ -58,6 +58,131 @@ namespace MoSim.EditorTools
         [MenuItem("Tools/Modding/Rebuild SpawnSelect Prefabs (16 & 3937)")]
         private static void RunMenu() => Run();
 
+        // Spawn select prefabs repaired in place by Repair(): 3937 lost its root Rigidbody and
+        // SpawnpointSelectionSettings, and 5454 is a BaseRobot variant with no "Bumpers"-tagged colliders.
+        private static readonly string[] RepairMetadataPaths =
+        {
+            "Assets/Prefabs/Games/Rebuilt/Robots/Mods/Arkansas Modpack/Breakaway/Breakaway.asset",
+            "Assets/Prefabs/Games/Rebuilt/Robots/Mods/Arkansas Modpack/Obsidian/Obsidian.asset",
+        };
+
+        [MenuItem("Tools/Modding/Repair SpawnSelect Prefabs (3937 & 5454)")]
+        private static void RepairMenu() => Debug.Log("[RebuildSpawnSelectPrefabs]\n" + Repair());
+
+        /// <summary>
+        /// Repairs the existing SpawnSelect prefabs in place, keeping their models, poses and extras (bumper numbers):
+        /// unpacks prefab variants, strips everything but visuals and colliders (robot scripts, joints, child
+        /// rigidbodies, PlayerInput), then sets what spawn select needs: root tag BlueRobot, everything on the Robot
+        /// layer, bumper meshes tagged Bumpers with a collider, a root Rigidbody and SpawnpointSelectionSettings.
+        /// </summary>
+        public static string Repair()
+        {
+            var sb = new StringBuilder();
+            foreach (var metadataPath in RepairMetadataPaths) sb.AppendLine(RepairOne(metadataPath));
+            AssetDatabase.SaveAssets();
+            return sb.ToString().TrimEnd();
+        }
+
+        private static string RepairOne(string metadataPath)
+        {
+            var metadata = AssetDatabase.LoadAssetAtPath<RobotMetadataSO>(metadataPath);
+            if (metadata == null) return "ERROR: missing " + metadataPath;
+            var metaSo = new SerializedObject(metadata);
+            var spawnProp = metaSo.FindProperty("mainRobot.spawnSelectionPrefab");
+            if (!(spawnProp?.objectReferenceValue is GameObject spawnAsset)) return $"ERROR: {metadata.name} has no spawnSelectionPrefab";
+            string spawnPath = AssetDatabase.GetAssetPath(spawnAsset);
+
+            int robotMaterialIndex = 0;
+            if (metaSo.FindProperty("mainRobot.robotPrefab")?.objectReferenceValue is GameObject robotAsset &&
+                robotAsset.GetComponent<RobotBase>() is RobotBase robotBase)
+            {
+                var p = new SerializedObject(robotBase).FindProperty("bumpers.materialIndex");
+                if (p != null) robotMaterialIndex = p.intValue;
+            }
+
+            GameObject root = PrefabUtility.LoadPrefabContents(spawnPath);
+            try
+            {
+                var notes = new List<string>();
+                int unpacked = 0;
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t == null || !PrefabUtility.IsOutermostPrefabInstanceRoot(t.gameObject)) continue;
+                    PrefabUtility.UnpackPrefabInstance(t.gameObject, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                    unpacked++;
+                }
+                if (unpacked > 0) notes.Add($"unpacked {unpacked} prefab instance(s)");
+
+                // bumpers: the existing settings, else the meshes already tagged Bumpers
+                var oldSettings = root.GetComponent<SpawnpointSelectionSettings>();
+                var bumperMeshes = oldSettings != null && oldSettings.bumperMeshes != null
+                    ? oldSettings.bumperMeshes.Where(m => m != null).ToArray()
+                    : Array.Empty<MeshRenderer>();
+                if (bumperMeshes.Length == 0)
+                    bumperMeshes = root.GetComponentsInChildren<MeshRenderer>(true).Where(mr => mr.CompareTag("Bumpers")).ToArray();
+                if (bumperMeshes.Length == 0) return $"ERROR: {metadata.name}: no bumper meshes found in {spawnPath}, nothing saved";
+                int materialIndex = oldSettings != null ? oldSettings.materialIndex : robotMaterialIndex;
+                var oldRb = root.GetComponent<Rigidbody>();
+                float mass = oldRb != null ? oldRb.mass : 98f, drag = oldRb != null ? oldRb.drag : 4f, angularDrag = oldRb != null ? oldRb.angularDrag : 5f;
+
+                var stripped = root.GetComponentsInChildren<Component>(true)
+                    .Where(c => c != null && !IsKeptComponent(c) && !(c is SpawnpointSelectionSettings) && !(c is Rigidbody && c.gameObject == root))
+                    .GroupBy(c => c.GetType().Name).Select(g => $"{g.Key} x{g.Count()}").ToList();
+                StripHierarchyToVisualsAndColliders(root);
+                if (stripped.Count > 0) notes.Add("removed " + string.Join(", ", stripped));
+
+                int triggers = 0, madeConvex = 0;
+                foreach (var col in root.GetComponentsInChildren<Collider>(true))
+                {
+                    if (col == null) continue;
+                    if (col.isTrigger) { UnityEngine.Object.DestroyImmediate(col); triggers++; }
+                    else if (col is MeshCollider mc && !mc.convex) { mc.convex = true; madeConvex++; }
+                }
+                if (triggers > 0) notes.Add($"removed {triggers} trigger collider(s)");
+                if (madeConvex > 0) notes.Add($"made {madeConvex} mesh collider(s) convex");
+
+                root.tag = "BlueRobot";
+                int robotLayer = LayerMask.NameToLayer("Robot");
+                if (robotLayer >= 0)
+                    foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = robotLayer;
+
+                int addedBumperColliders = 0;
+                foreach (var mr in bumperMeshes)
+                {
+                    mr.gameObject.tag = "Bumpers";
+                    if (mr.GetComponent<Collider>() == null) { mr.gameObject.AddComponent<BoxCollider>(); addedBumperColliders++; }
+                }
+                if (addedBumperColliders > 0) notes.Add($"added {addedBumperColliders} bumper BoxCollider(s)");
+
+                var rb = root.GetComponent<Rigidbody>();
+                if (rb == null) rb = root.AddComponent<Rigidbody>();
+                rb.mass = mass;
+                rb.drag = drag;
+                rb.angularDrag = angularDrag;
+                rb.useGravity = true;
+                rb.isKinematic = false;
+                rb.constraints = RigidbodyConstraints.None;
+                var settings = root.GetComponent<SpawnpointSelectionSettings>();
+                if (settings == null) settings = root.AddComponent<SpawnpointSelectionSettings>();
+                settings.bumperMeshes = bumperMeshes;
+                settings.materialIndex = materialIndex;
+
+                var saved = PrefabUtility.SaveAsPrefabAsset(root, spawnPath);
+                if (saved == null) return "ERROR: failed to save " + spawnPath;
+                spawnProp.objectReferenceValue = saved;
+                metaSo.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(metadata);
+
+                return $"{metadata.name}: saved {spawnPath} (renderers={saved.GetComponentsInChildren<MeshRenderer>(true).Length}, " +
+                       $"colliders={saved.GetComponentsInChildren<Collider>(true).Length}, bumpers={bumperMeshes.Length} [{string.Join(", ", bumperMeshes.Select(b => b.name))}], " +
+                       $"materialIndex={materialIndex}, rb mass={mass:0.#}) {string.Join("; ", notes)}";
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
         public static string InspectSpawnPrefabs()
         {
             var sb = new StringBuilder();

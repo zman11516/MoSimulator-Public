@@ -63,7 +63,7 @@ GameObject:
   m_Component:
   - component: {fileID: 941932846137310644}
   - component: {fileID: 7082909941716549552}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (4)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1075,7 +1075,7 @@ GameObject:
   - component: {fileID: 4128088821231167946}
   - component: {fileID: 7104196323208901128}
   - component: {fileID: 6819810105969965374}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1/2" Hex Bore Bearing (1.125" OD, 0.313" WD, Shielded, Flanged).003
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1282,7 +1282,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2362441347172362743}
   - component: {fileID: 4613838005004457770}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (5)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1335,7 +1335,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3584828914193290845}
   - component: {fileID: 3252264507958527852}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (6)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1389,7 +1389,7 @@ GameObject:
   - component: {fileID: 2695683268901713512}
   - component: {fileID: 771171882326857486}
   - component: {fileID: 8765141645577330583}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1.625" Flex Wheel (40A, 1/2" Wide, 1/2" Hex Stretch Bore).003
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1858,7 +1858,7 @@ GameObject:
   m_Component:
   - component: {fileID: 43001792013167290}
   - component: {fileID: 5586891375628555173}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Cluster8
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2156,7 +2156,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6037306894136835830}
   - component: {fileID: 8106668169513513901}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box8
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2210,7 +2210,7 @@ GameObject:
   - component: {fileID: 3654952023933180671}
   - component: {fileID: 7370001710788008111}
   - component: {fileID: 2492955135223905491}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 0.25" ID Bearing (0.5" OD, 0.188" WD, Shielded).002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2516,7 +2516,7 @@ GameObject:
   - component: {fileID: 2914822496644473643}
   - component: {fileID: 7641679269978817773}
   - component: {fileID: 1774105202121100035}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-21.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2601,7 +2601,7 @@ GameObject:
   - component: {fileID: 5840190173086270187}
   - component: {fileID: 3112438633678074841}
   - component: {fileID: 7363882510233450133}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1/2" Rounded Hex (13.75mm) ID Bearing (1.125" OD, 0.313" WD, Shielded,
     Flanged).001
   m_TagString: Untagged
@@ -2685,7 +2685,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7789860177909296935}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Hood
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2926,7 +2926,7 @@ GameObject:
   - component: {fileID: 409983865904120636}
   - component: {fileID: 8542226657351533457}
   - component: {fileID: 7713778596855808722}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1.625" Flex Wheel (40A, 1/2" Wide, 1/2" Hex Stretch Bore).001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3181,7 +3181,7 @@ GameObject:
   - component: {fileID: 4943103447326972599}
   - component: {fileID: 2812013687670237667}
   - component: {fileID: 1494524167913311669}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).013
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3266,7 +3266,7 @@ GameObject:
   - component: {fileID: 2992278555728042097}
   - component: {fileID: 4041047309202295349}
   - component: {fileID: 762342690898673595}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-24.006
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3850,7 +3850,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6343826135293820264}
   - component: {fileID: 6588819236654868166}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (14)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4073,7 +4073,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1139073329505300886}
   - component: {fileID: 3282095882106989596}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4271,7 +4271,7 @@ GameObject:
   - component: {fileID: 2170993403815557521}
   - component: {fileID: 8527249485662231280}
   - component: {fileID: 8779626483239401726}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 10t Steel Spur Gear (10 DP, 1/2" Hex Bore)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4409,7 +4409,7 @@ GameObject:
   - component: {fileID: 3058795516313235649}
   - component: {fileID: 6127026124253780191}
   - component: {fileID: 3146812686657934157}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1/2" Hex Bore Bearing (1.125" OD, 0.313" WD, Shielded, Flanged).005
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4856,7 +4856,7 @@ GameObject:
   - component: {fileID: 5481148791259191974}
   - component: {fileID: 2395701147832083105}
   - component: {fileID: 103857828506353034}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).004
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5109,7 +5109,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3319619065394168185}
   - component: {fileID: 6093388723713420249}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (3)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5578,7 +5578,7 @@ GameObject:
   - component: {fileID: 6436414049152122751}
   - component: {fileID: 2307561717471489489}
   - component: {fileID: 6733630817725515057}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 125 Tooth x 9mm HTD5 Belt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6345,7 +6345,7 @@ GameObject:
   - component: {fileID: 6238711007506102850}
   - component: {fileID: 1275096446020589639}
   - component: {fileID: 8001818788616496981}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-29
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6742,7 +6742,7 @@ GameObject:
   - component: {fileID: 6028542152967820851}
   - component: {fileID: 6715916559917092850}
   - component: {fileID: 3801639561917457196}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-32
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6826,7 +6826,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8593058953486825773}
   - component: {fileID: 6593943519536328686}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7072,7 +7072,7 @@ GameObject:
   - component: {fileID: 3791771356045497473}
   - component: {fileID: 8527765987772090132}
   - component: {fileID: 1525810793026143093}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-02 Right Shooter Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7400,6 +7400,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5824416678267648838}
+  - component: {fileID: 449303297742901010}
+  - component: {fileID: 6209493986877428347}
   m_Layer: 6
   m_Name: BreakawaySpawnSelect
   m_TagString: BlueRobot
@@ -7435,6 +7437,61 @@ Transform:
   - {fileID: 5234759426645849646}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!54 &449303297742901010
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 864987144348473251}
+  serializedVersion: 4
+  m_Mass: 98
+  m_Drag: 4
+  m_AngularDrag: 5
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &6209493986877428347
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 864987144348473251}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 228f6cc878ad2504ead1c84400b162de, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  movePid:
+    kP: 15
+    kI: 0
+    kD: 1
+    Max: 0
+    Isaturation: 0
+  rotatePid:
+    kP: 15
+    kI: 0
+    kD: 1
+    Max: 0
+    Isaturation: 0
+  bumperMeshes:
+  - {fileID: 4214217360321463093}
+  - {fileID: 7953061031452834131}
+  materialIndex: 0
 --- !u!1 &866802633127295582
 GameObject:
   m_ObjectHideFlags: 0
@@ -7583,7 +7640,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4051090287505201542}
   - component: {fileID: 7396548266174766078}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (10)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7726,7 +7783,7 @@ GameObject:
   - component: {fileID: 1709374744186767417}
   - component: {fileID: 1151411797461263201}
   - component: {fileID: 5649258607902049645}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 16t Aluminum Pulley (HTD 5mm, 9mm Wide, 8mm SplineXS Bore).001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7981,7 +8038,7 @@ GameObject:
   - component: {fileID: 5245186310709181915}
   - component: {fileID: 5259828987751864979}
   - component: {fileID: 7224872324692091680}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-24.005
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8066,7 +8123,7 @@ GameObject:
   - component: {fileID: 1918532844874229534}
   - component: {fileID: 7900204487299612273}
   - component: {fileID: 4050133576961081995}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: am-3949 2.25N OverMolded 500Hex Compliant Wheel V6.003
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8236,7 +8293,7 @@ GameObject:
   - component: {fileID: 1103311151086919612}
   - component: {fileID: 1158861588054195529}
   - component: {fileID: 3823659530793896402}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 94361A318_Short-Thread Alloy Steel Shoulder Screw.005
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8374,7 +8431,7 @@ GameObject:
   - component: {fileID: 5822462968259836726}
   - component: {fileID: 4063392152172371347}
   - component: {fileID: 111990137970099765}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-31.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9215,7 +9272,7 @@ GameObject:
   - component: {fileID: 1884832680263983758}
   - component: {fileID: 85566886749083403}
   - component: {fileID: 4391615790664697084}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 3088A429_Carbon Steel Shim
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9526,7 +9583,7 @@ GameObject:
   - component: {fileID: 5362427804098186}
   - component: {fileID: 4037981934977467298}
   - component: {fileID: 5245687134833749381}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-07 Fly Wheel Spacer
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9866,7 +9923,7 @@ GameObject:
   - component: {fileID: 2093077186095735064}
   - component: {fileID: 6223043858191448235}
   - component: {fileID: 1825614902921437840}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).008
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10482,7 +10539,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1552398710018243069}
   - component: {fileID: 5146769438842214399}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Capsule
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10887,7 +10944,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4261055570552159347}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: DynamicPhysics
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10920,7 +10977,7 @@ GameObject:
   - component: {fileID: 8943988509955268893}
   - component: {fileID: 68239807484403728}
   - component: {fileID: 4432152722902154839}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 3088A429_Carbon Steel Shim.012
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11457,7 +11514,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6023110894971283089}
   - component: {fileID: 8113496281586957917}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (10)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11511,7 +11568,7 @@ GameObject:
   - component: {fileID: 6249065834182411777}
   - component: {fileID: 5626752629681145937}
   - component: {fileID: 7249990821110325612}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 24t Aluminum Pulley (HTD 5mm, 9mm Wide, 1/2" Hex Bore).005
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11681,7 +11738,7 @@ GameObject:
   - component: {fileID: 6316903196010185360}
   - component: {fileID: 7706426560102416209}
   - component: {fileID: 1166388291736431158}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Nut Strip (1/2" Square ,1.5"  , #10-32 Tapped, Alternating .5" Hole Spacing)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13233,7 +13290,7 @@ GameObject:
   - component: {fileID: 3267757703265482259}
   - component: {fileID: 2430429473051469387}
   - component: {fileID: 5946704683737958339}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-10 Shooter Plate Spacers.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13318,7 +13375,7 @@ GameObject:
   - component: {fileID: 5355675644305261695}
   - component: {fileID: 7047777089304614276}
   - component: {fileID: 7270205003518691055}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 24t Aluminum Pulley (HTD 5mm, 9mm Wide, 1/2" Hex Bore).001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13434,7 +13491,7 @@ GameObject:
   - component: {fileID: 6060664717444154532}
   - component: {fileID: 8217977995885761175}
   - component: {fileID: 7268556937597313457}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1/2" Hex Bore Bearing (1.125" OD, 0.313" WD, Shielded, Flanged).007
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14132,7 +14189,7 @@ GameObject:
   - component: {fileID: 8338285311928653883}
   - component: {fileID: 5385843459773906367}
   - component: {fileID: 2899192308925745975}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 32t Aluminum Spur Gear (20 DP, 1/2" Hex Bore).001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14216,7 +14273,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2240602553114561629}
   - component: {fileID: 1665610347711916595}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14355,7 +14412,7 @@ GameObject:
   - component: {fileID: 3273033566970478631}
   - component: {fileID: 4339348681054525203}
   - component: {fileID: 7898468272771998698}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-23
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15399,7 +15456,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7106456247028701700}
   - component: {fileID: 5100333776334753639}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (9)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15538,7 +15595,7 @@ GameObject:
   - component: {fileID: 5301160929885001051}
   - component: {fileID: 3623788618408799019}
   - component: {fileID: 4136431818193464266}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).006
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16068,7 +16125,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5814849293153850234}
   - component: {fileID: 8610804798318736311}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (3)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16121,7 +16178,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4893148979161861878}
   - component: {fileID: 5395034568672452547}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16225,7 +16282,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4858655152201979210}
   - component: {fileID: 3638494934207860997}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (4)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16280,7 +16337,7 @@ GameObject:
   - component: {fileID: 7165042394832930990}
   - component: {fileID: 7319929287600715505}
   - component: {fileID: 8046075718798378722}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-10 Shooter Plate Spacers
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16707,7 +16764,7 @@ GameObject:
   - component: {fileID: 7191572866054193850}
   - component: {fileID: 3440318221465577617}
   - component: {fileID: 4983070775399277115}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).010
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16845,7 +16902,7 @@ GameObject:
   - component: {fileID: 4743526240993433765}
   - component: {fileID: 6198173914419586361}
   - component: {fileID: 7530724628632992894}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -17044,7 +17101,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1296103953174863398}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Turret
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -17214,7 +17271,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8229722153655400954}
   - component: {fileID: 4436917899369311018}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (19)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18238,7 +18295,7 @@ GameObject:
   - component: {fileID: 1051566527446249685}
   - component: {fileID: 8205194010312480950}
   - component: {fileID: 2911319473735589665}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1/2" Hex Bore Bearing (1.125" OD, 0.313" WD, Shielded, Flanged).001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18322,7 +18379,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1308970255848647953}
   - component: {fileID: 1687324298570312695}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (9)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18376,7 +18433,7 @@ GameObject:
   - component: {fileID: 7099146636912619668}
   - component: {fileID: 5324972030414461284}
   - component: {fileID: 4258039069353875484}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-11 Adjustable Shooter plate Left
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18545,7 +18602,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2094566172497039173}
   - component: {fileID: 7061278757133655252}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18684,7 +18741,7 @@ GameObject:
   - component: {fileID: 6327566108583540525}
   - component: {fileID: 5786875325206695857}
   - component: {fileID: 4302563265716132583}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-24.007
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18823,7 +18880,7 @@ GameObject:
   - component: {fileID: 5413333018924102210}
   - component: {fileID: 6017573040039286299}
   - component: {fileID: 791029190802534661}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Nut Strip (1/2" Square ,1.5"  , #10-32 Tapped, Alternating .5" Hole Spacing).001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19673,7 +19730,7 @@ GameObject:
   - component: {fileID: 4533760857907747514}
   - component: {fileID: 1158041261537693424}
   - component: {fileID: 5301256913072653374}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-17
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20773,7 +20830,7 @@ GameObject:
   - component: {fileID: 3770568752517139503}
   - component: {fileID: 7287352673223267417}
   - component: {fileID: 7724491742844456017}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 24t Aluminum Pulley (HTD 5mm, 9mm Wide, 1/2" Hex Bore).002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20943,7 +21000,7 @@ GameObject:
   - component: {fileID: 5012892593831325796}
   - component: {fileID: 2684899732313697692}
   - component: {fileID: 3902199689912092179}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 4" Solid Urethane Wheel (45A, 1.5" Wide, 1/2" Hex Bore).001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21081,7 +21138,7 @@ GameObject:
   - component: {fileID: 5629542547099117163}
   - component: {fileID: 9101310387055483084}
   - component: {fileID: 9030758411001245359}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-24.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21390,7 +21447,7 @@ GameObject:
   - component: {fileID: 2198344658664531268}
   - component: {fileID: 5793017961319211684}
   - component: {fileID: 4686668886019725264}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-31.007
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21558,7 +21615,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3461158730044304983}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: am-3949 2.25N OverMolded 500Hex Compliant Wheel V6.002 Pivot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21984,7 +22041,7 @@ GameObject:
   - component: {fileID: 5785147311293625096}
   - component: {fileID: 4910160131561013131}
   - component: {fileID: 7476587278813633355}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Centre of turret 3937
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22174,7 +22231,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4084793740364700424}
   - component: {fileID: 9045158979260334501}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (18)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22228,7 +22285,7 @@ GameObject:
   - component: {fileID: 8801013039288940257}
   - component: {fileID: 474480625140684400}
   - component: {fileID: 640780118904510780}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-05
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22704,7 +22761,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2920078075232000419}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Model
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23337,7 +23394,7 @@ GameObject:
   - component: {fileID: 8852761488016953630}
   - component: {fileID: 5578156014244279757}
   - component: {fileID: 4484034578956682865}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 94361A318_Short-Thread Alloy Steel Shoulder Screw.003
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24449,7 +24506,7 @@ GameObject:
   - component: {fileID: 5530131957169476698}
   - component: {fileID: 624398454470173084}
   - component: {fileID: 3261436881262636571}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 10t Steel Spur Gear (10 DP, 1/2" Hex Bore).001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24789,7 +24846,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3512846169913657975}
   - component: {fileID: 787479129591890983}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (8)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24929,7 +24986,7 @@ GameObject:
   - component: {fileID: 3650761322150357204}
   - component: {fileID: 6925711737183048003}
   - component: {fileID: 7973531246981852953}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 0.25" ID Bearing (0.5" OD, 0.188" WD, Shielded).007
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25332,7 +25389,7 @@ GameObject:
   - component: {fileID: 686780206751889187}
   - component: {fileID: 2320806900867300701}
   - component: {fileID: 9042356551620225710}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Kraken X60 Brushless Motor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25418,7 +25475,7 @@ GameObject:
   - component: {fileID: 3692007777541886081}
   - component: {fileID: 965846317134344064}
   - component: {fileID: 61424369392006503}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 3088A429_Carbon Steel Shim.011
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26256,7 +26313,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5421070435497624475}
   - component: {fileID: 8508255664836614338}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Cluster2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26342,7 +26399,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1801405735420751606}
   - component: {fileID: 4986970756713802568}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (14)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26396,7 +26453,7 @@ GameObject:
   - component: {fileID: 525040962877046215}
   - component: {fileID: 2048045597582494392}
   - component: {fileID: 3874956345556404173}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1/2" Rounded Hex (13.75mm) ID Bearing (1.125" OD, 0.313" WD, Shielded,
     Flanged).003
   m_TagString: Untagged
@@ -26482,7 +26539,7 @@ GameObject:
   - component: {fileID: 7243110676068617804}
   - component: {fileID: 7957180130682858644}
   - component: {fileID: 2521728158483417657}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 94361A318_Short-Thread Alloy Steel Shoulder Screw.007
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26719,7 +26776,7 @@ GameObject:
   - component: {fileID: 1393261820032091060}
   - component: {fileID: 3145489106970473913}
   - component: {fileID: 7446867443167224339}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Kraken X44 Brushless Motor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26805,7 +26862,7 @@ GameObject:
   - component: {fileID: 3438845548049535068}
   - component: {fileID: 8762630826803686912}
   - component: {fileID: 8847096395814887692}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1/2" Hex Bore Bearing (1.125" OD, 0.313" WD, Shielded, Flanged).004
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26890,7 +26947,7 @@ GameObject:
   - component: {fileID: 7497225623354832105}
   - component: {fileID: 724328469338796168}
   - component: {fileID: 677456102607879850}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27336,7 +27393,7 @@ GameObject:
   - component: {fileID: 7406720795732655196}
   - component: {fileID: 7532359116528559803}
   - component: {fileID: 6442446265236080735}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-07 Fly Wheel Spacer.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27421,7 +27478,7 @@ GameObject:
   - component: {fileID: 5063119531698828523}
   - component: {fileID: 3944044842291798929}
   - component: {fileID: 6071787074828649091}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-35
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27537,7 +27594,7 @@ GameObject:
   - component: {fileID: 5346484026268513524}
   - component: {fileID: 532855488453716135}
   - component: {fileID: 1475550442382897846}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-24.003
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27621,7 +27678,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8538913665587592297}
   - component: {fileID: 1755391732343797636}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (13)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -28174,7 +28231,7 @@ GameObject:
   - component: {fileID: 7882100158788400352}
   - component: {fileID: 1280225386209571975}
   - component: {fileID: 3920233613865418853}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-24.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -28259,7 +28316,7 @@ GameObject:
   - component: {fileID: 7982869154184412286}
   - component: {fileID: 6479682744857144357}
   - component: {fileID: 2461843691899318940}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).009
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -28396,7 +28453,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2990425398154677684}
   - component: {fileID: 3566894555180791927}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (13)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -28481,7 +28538,7 @@ GameObject:
   - component: {fileID: 7720899516565445549}
   - component: {fileID: 2301217326744630792}
   - component: {fileID: 2611648095697670588}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 94361A318_Short-Thread Alloy Steel Shoulder Screw.004
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -28704,7 +28761,7 @@ GameObject:
   - component: {fileID: 8171479521236100721}
   - component: {fileID: 8292895483225535773}
   - component: {fileID: 3003498819285024107}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-04
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -28903,7 +28960,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7918899241429694729}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-complex-SH-11 Adjustable Shooter plate Left
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -28956,7 +29013,7 @@ GameObject:
   - component: {fileID: 4986046790100728687}
   - component: {fileID: 8615111717496049898}
   - component: {fileID: 5737721930211555447}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 65 Tooth x 9mm HTD5 Belt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29094,7 +29151,7 @@ GameObject:
   - component: {fileID: 587355234065645718}
   - component: {fileID: 1577351240910467856}
   - component: {fileID: 2263455411339083252}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 94361A318_Short-Thread Alloy Steel Shoulder Screw.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29437,7 +29494,7 @@ GameObject:
   - component: {fileID: 2656141774182308519}
   - component: {fileID: 8605189213744972175}
   - component: {fileID: 3519771538320179608}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-09 Angle adjuster spacer.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29605,7 +29662,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1380844405615586904}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Shooter Wheel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29638,7 +29695,7 @@ GameObject:
   - component: {fileID: 8609298115565083048}
   - component: {fileID: 247327654344274032}
   - component: {fileID: 229031175324157425}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 90T 5M 9mm Wide Belt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29925,7 +29982,7 @@ GameObject:
   - component: {fileID: 1201629580071883489}
   - component: {fileID: 4645627572782332857}
   - component: {fileID: 1007997830084323606}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-06 Fly Wheel Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30095,7 +30152,7 @@ GameObject:
   - component: {fileID: 2897054975922986776}
   - component: {fileID: 1903105624429623063}
   - component: {fileID: 3777256797954954271}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 0.5" ID Bearing (1.125" OD, 0.313" WD, Shielded, Flanged).001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30180,7 +30237,7 @@ GameObject:
   - component: {fileID: 8179343566670503133}
   - component: {fileID: 2189740649302100153}
   - component: {fileID: 6445148464493411352}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-31
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30263,7 +30320,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3741432668866947532}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: GeneratedClusterColliders
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30447,7 +30504,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1069146536421550249}
   - component: {fileID: 3527547167362927856}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (6)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30947,7 +31004,7 @@ GameObject:
   - component: {fileID: 1968699963613820271}
   - component: {fileID: 7507206589960722411}
   - component: {fileID: 747688912795064504}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-21
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31510,7 +31567,7 @@ GameObject:
   - component: {fileID: 4693218484924614670}
   - component: {fileID: 3346274826687898656}
   - component: {fileID: 3376552859167201377}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 0.5" ID Bearing (1.125" OD, 0.313" WD, Shielded, Flanged).002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31819,7 +31876,7 @@ GameObject:
   - component: {fileID: 7501794870874896709}
   - component: {fileID: 5405987129663904127}
   - component: {fileID: 1213822148825616986}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).005
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31904,7 +31961,7 @@ GameObject:
   - component: {fileID: 7754532678701019322}
   - component: {fileID: 5265275749893052894}
   - component: {fileID: 1321086796219430354}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 4" Solid Urethane Wheel (45A, 1.5" Wide, 1/2" Hex Bore)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32349,7 +32406,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7563876041890277475}
   - component: {fileID: 8498767604125518185}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (20)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33338,7 +33395,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4696415551707560287}
   - component: {fileID: 813794623237535010}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (14)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33636,7 +33693,7 @@ GameObject:
   - component: {fileID: 71866142333878084}
   - component: {fileID: 4182250445337821805}
   - component: {fileID: 6841128844311507104}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Nut Strip (1/2" Square ,1.5"  , #10-32 Tapped, Alternating .5" Hole Spacing).002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34101,7 +34158,7 @@ GameObject:
   - component: {fileID: 3145100305420138095}
   - component: {fileID: 1238050123233386296}
   - component: {fileID: 724665470808953739}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-09 Angle adjuster spacer
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34239,7 +34296,7 @@ GameObject:
   - component: {fileID: 3074052528073443275}
   - component: {fileID: 4230295250898562647}
   - component: {fileID: 5647201664606036145}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: am-3949 2.25N OverMolded 500Hex Compliant Wheel V6.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35183,7 +35240,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3887258971960005633}
   - component: {fileID: 2753996780120177453}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box10
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35300,7 +35357,7 @@ GameObject:
   m_Component:
   - component: {fileID: 412259053446787544}
   - component: {fileID: 4720085920945307221}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35831,7 +35888,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8292463790155263533}
   - component: {fileID: 443909706090509479}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (5)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36268,7 +36325,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6461718875876164146}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-complex-SH-12 Adjustable Shooter plate Right
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36320,7 +36377,7 @@ GameObject:
   m_Component:
   - component: {fileID: 107549588005234424}
   - component: {fileID: 2889746274992077666}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (11)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37235,7 +37292,7 @@ GameObject:
   - component: {fileID: 264879452540203962}
   - component: {fileID: 105244720353077053}
   - component: {fileID: 1142987993656170304}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 45 Tooth x 9mm HTD5 Belt.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37882,7 +37939,7 @@ GameObject:
   - component: {fileID: 5039436764032932737}
   - component: {fileID: 5133117853862286911}
   - component: {fileID: 4250045167424082513}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Kraken X60 Brushless Motor.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -38534,7 +38591,7 @@ GameObject:
   - component: {fileID: 9187039038639740350}
   - component: {fileID: 5422319904281364543}
   - component: {fileID: 3301738241774807944}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-24.004
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39100,7 +39157,7 @@ GameObject:
   - component: {fileID: 8805708147321793076}
   - component: {fileID: 2493610666439428816}
   - component: {fileID: 6050764314337427385}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1/2" Hex Bore Bearing (1.125" OD, 0.313" WD, Shielded, Flanged).008
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39324,7 +39381,7 @@ GameObject:
   - component: {fileID: 345224364698267206}
   - component: {fileID: 7074559169182419340}
   - component: {fileID: 1441336141308603441}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 15t Aluminum Pulley (HTD 5mm, 9mm Wide, 1/2" Hex Bore)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39409,7 +39466,7 @@ GameObject:
   - component: {fileID: 2484096635693438162}
   - component: {fileID: 8490269469920549559}
   - component: {fileID: 5306407568644336288}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1/2" Hex Bore Bearing (1.125" OD, 0.313" WD, Shielded, Flanged).006
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39601,7 +39658,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1333758404093532534}
   - component: {fileID: 402894171530260487}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Cluster12
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39848,7 +39905,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3029134417533787799}
   - component: {fileID: 2773435856801822395}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -40041,7 +40098,7 @@ GameObject:
   - component: {fileID: 286810197860398108}
   - component: {fileID: 1967245222650363536}
   - component: {fileID: 7339755216467859917}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-26.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -40413,7 +40470,7 @@ GameObject:
   - component: {fileID: 810001606891943851}
   - component: {fileID: 8830523951342700364}
   - component: {fileID: 8732932418863422686}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Part 12
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41145,7 +41202,7 @@ GameObject:
   - component: {fileID: 1004788644907001448}
   - component: {fileID: 4755218717449811822}
   - component: {fileID: 6789717498998123369}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 3088A429_Carbon Steel Shim.015
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41431,7 +41488,7 @@ GameObject:
   - component: {fileID: 4385553370821009992}
   - component: {fileID: 6225127378453611945}
   - component: {fileID: 7892508456820114217}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-28
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41994,7 +42051,7 @@ GameObject:
   - component: {fileID: 2210334587747891944}
   - component: {fileID: 3816838899375443538}
   - component: {fileID: 1131025519777387899}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).012
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42131,7 +42188,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6790297107127775920}
   - component: {fileID: 613810421882362469}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (7)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42185,7 +42242,7 @@ GameObject:
   - component: {fileID: 4611600162988899720}
   - component: {fileID: 7369479490127630023}
   - component: {fileID: 9060278957463444207}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 45 Tooth x 9mm HTD5 Belt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42323,7 +42380,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2269786203796881000}
   - component: {fileID: 4761851282119277154}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (12)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42377,7 +42434,7 @@ GameObject:
   - component: {fileID: 5907373577875200641}
   - component: {fileID: 5981536257950065800}
   - component: {fileID: 4070698839385822737}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1.625" Flex Wheel (40A, 1/2" Wide, 1/2" Hex Stretch Bore)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42547,7 +42604,7 @@ GameObject:
   - component: {fileID: 4349909317394419224}
   - component: {fileID: 8192668536388226052}
   - component: {fileID: 7391604558259650889}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-26
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42747,7 +42804,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 9170902260013208664}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Hood Offset
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -43279,7 +43336,7 @@ GameObject:
   - component: {fileID: 7335199735906392190}
   - component: {fileID: 5370554096506834874}
   - component: {fileID: 8525162900930482056}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 3088A429_Carbon Steel Shim.019
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -43394,7 +43451,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1451988336817926445}
   - component: {fileID: 6855419058591449091}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box13
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -43448,7 +43505,7 @@ GameObject:
   - component: {fileID: 5953553312386787133}
   - component: {fileID: 2435929387474291624}
   - component: {fileID: 2143612755842410090}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Part 10
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -43572,7 +43629,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4211189167901241305}
   - component: {fileID: 827108772130858254}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (17)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -43711,7 +43768,7 @@ GameObject:
   - component: {fileID: 5732359648741477962}
   - component: {fileID: 2886903377237585448}
   - component: {fileID: 5716052524960151099}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-12 Adjustable Shooter plate Right
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -43796,7 +43853,7 @@ GameObject:
   - component: {fileID: 1239353186004269788}
   - component: {fileID: 1998946366548118587}
   - component: {fileID: 1934145168999602715}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 0.25" ID Bearing (0.5" OD, 0.188" WD, Shielded)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -43880,7 +43937,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5790276216428943896}
   - component: {fileID: 6592086008109677628}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (18)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -44017,7 +44074,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4311505877107261556}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Turret
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -44054,7 +44111,7 @@ GameObject:
   - component: {fileID: 6425257564879025851}
   - component: {fileID: 8010393641517300784}
   - component: {fileID: 7885847640631644860}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 24t Aluminum Pulley (HTD 5mm, 9mm Wide, 1/2" Hex Bore).003
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -45780,7 +45837,7 @@ GameObject:
   - component: {fileID: 6699474388826370526}
   - component: {fileID: 7340138626479616114}
   - component: {fileID: 436451303763569538}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46258,7 +46315,7 @@ GameObject:
   - component: {fileID: 9105447054451250191}
   - component: {fileID: 967594105377316666}
   - component: {fileID: 4292242278845816750}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-08 Angle Adjuster plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46343,7 +46400,7 @@ GameObject:
   - component: {fileID: 269840115407783381}
   - component: {fileID: 7337566470059690101}
   - component: {fileID: 4713078409905494557}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1/2" Hex Bore Bearing (1.125" OD, 0.313" WD, Shielded, Flanged)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46848,7 +46905,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1432641896831019104}
   - component: {fileID: 1980039790539084795}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (7)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46902,7 +46959,7 @@ GameObject:
   - component: {fileID: 1747035585621253896}
   - component: {fileID: 4212340479758604185}
   - component: {fileID: 7753637025300762252}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-31.004
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -47295,7 +47352,7 @@ GameObject:
   - component: {fileID: 7724545622218796368}
   - component: {fileID: 1864070457166629526}
   - component: {fileID: 7687475314982167109}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-15
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -47753,7 +47810,7 @@ GameObject:
   - component: {fileID: 2155770399861998476}
   - component: {fileID: 3474024660878016396}
   - component: {fileID: 508732896053215972}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).007
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -47838,7 +47895,7 @@ GameObject:
   - component: {fileID: 5715635782613676378}
   - component: {fileID: 2424285041733998734}
   - component: {fileID: 3105449222633837432}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 0.25" ID Bearing (0.5" OD, 0.188" WD, Shielded).004
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -48060,7 +48117,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3356727011073303658}
   - component: {fileID: 6535879628464084540}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -48178,7 +48235,7 @@ GameObject:
   - component: {fileID: 6524898917225306821}
   - component: {fileID: 8329011071460722386}
   - component: {fileID: 865034672224607103}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1/2" Rounded Hex (13.75mm) ID Bearing (1.125" OD, 0.313" WD, Shielded,
     Flanged).002
   m_TagString: Untagged
@@ -48264,7 +48321,7 @@ GameObject:
   - component: {fileID: 8232413472011832650}
   - component: {fileID: 8389125149035314976}
   - component: {fileID: 534337305029509999}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -48828,7 +48885,7 @@ GameObject:
   - component: {fileID: 5994960721788353920}
   - component: {fileID: 7442278910957388855}
   - component: {fileID: 796783815481227023}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-01 Left Shooter Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -49104,7 +49161,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5074010189837073725}
   - component: {fileID: 5354987924079098721}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (10)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -49711,7 +49768,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8385337518877334409}
   - component: {fileID: 6613815109602116671}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (11)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -49765,7 +49822,7 @@ GameObject:
   - component: {fileID: 5740969068978166146}
   - component: {fileID: 7491501724491472479}
   - component: {fileID: 6277924816855387441}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).011
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -49850,7 +49907,7 @@ GameObject:
   - component: {fileID: 3451608985578795153}
   - component: {fileID: 5836198303175575919}
   - component: {fileID: 953294237147764356}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Nut Strip (1/2" Square ,1.5"  , #10-32 Tapped, Alternating .5" Hole Spacing).003
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -49933,7 +49990,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8213084999272965536}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -50169,7 +50226,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5532840855745371026}
   - component: {fileID: 2996657415750849005}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -50223,7 +50280,7 @@ GameObject:
   - component: {fileID: 2701765313277412819}
   - component: {fileID: 6760239721310651870}
   - component: {fileID: 2650576352887001464}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 18t Steel Spur Gear (20 DP, 1/2" Hex Bore)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -50307,7 +50364,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1568541737339973372}
   - component: {fileID: 4485740631603152186}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -50484,7 +50541,7 @@ GameObject:
   - component: {fileID: 3155235605685121331}
   - component: {fileID: 5964396050956762276}
   - component: {fileID: 5711962885131016651}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-18
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -50773,7 +50830,7 @@ GameObject:
   - component: {fileID: 2333462538108806882}
   - component: {fileID: 4074490922603846912}
   - component: {fileID: 8797674977910089625}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 24t Aluminum Pulley (HTD 5mm, 9mm Wide, 1/2" Hex Bore)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51867,7 +51924,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4077111444808347349}
   - component: {fileID: 3977835826976245193}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Capsule
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51921,7 +51978,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3669387408982554935}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Shooter Wheel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -52640,7 +52697,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6094737513091542222}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: shooter wheel 2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -52982,7 +53039,7 @@ GameObject:
   - component: {fileID: 8487783971128934784}
   - component: {fileID: 1612896176785619619}
   - component: {fileID: 3604772895843572763}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 30t Aluminum Pulley (HTD 5mm, 9mm Wide, 1/2" Hex Bore)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -53119,7 +53176,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1552240638707798510}
   - component: {fileID: 1271932709921078877}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (18)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -53173,7 +53230,7 @@ GameObject:
   - component: {fileID: 1467082153832775446}
   - component: {fileID: 6700741040578648048}
   - component: {fileID: 2724020524843226857}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 32t Aluminum Spur Gear (20 DP, 1/2" Hex Bore)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -53449,7 +53506,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6688769063410145391}
   - component: {fileID: 2414926990006317966}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Cluster7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -53709,7 +53766,7 @@ GameObject:
   - component: {fileID: 644147556277925330}
   - component: {fileID: 8054378578785629420}
   - component: {fileID: 179910622251339771}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 0.25" ID Bearing (0.5" OD, 0.188" WD, Shielded).003
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -53931,7 +53988,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6050825147693917996}
   - component: {fileID: 2247464930300170010}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Cluster5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -54101,7 +54158,7 @@ GameObject:
   m_Component:
   - component: {fileID: 300129531128549042}
   - component: {fileID: 6673883499481067015}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (20)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -54667,7 +54724,7 @@ GameObject:
   - component: {fileID: 5090000914036796973}
   - component: {fileID: 1139605973971454255}
   - component: {fileID: 5998160293985190637}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 94361A318_Short-Thread Alloy Steel Shoulder Screw
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -55403,7 +55460,7 @@ GameObject:
   - component: {fileID: 5725475455740047175}
   - component: {fileID: 5442575495265283605}
   - component: {fileID: 1257613492896847065}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-26.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -55488,7 +55545,7 @@ GameObject:
   - component: {fileID: 558150471973545027}
   - component: {fileID: 766438372769931751}
   - component: {fileID: 817469629545220318}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-22
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -55849,7 +55906,7 @@ GameObject:
   - component: {fileID: 765803896102496636}
   - component: {fileID: 8683558406177894440}
   - component: {fileID: 8613946830086155148}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-07 Fly Wheel Spacer.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -55933,7 +55990,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6896757743557136670}
   - component: {fileID: 494788065618553991}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (9)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -56334,7 +56391,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2781742117327866330}
   - component: {fileID: 8026225971259636093}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (4)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -56982,7 +57039,7 @@ GameObject:
   - component: {fileID: 1138357439066824777}
   - component: {fileID: 71912899309782265}
   - component: {fileID: 600612997924537079}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).014
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -57513,7 +57570,7 @@ GameObject:
   - component: {fileID: 2134580442022301355}
   - component: {fileID: 606465507796740770}
   - component: {fileID: 4784834633921417376}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 12t Aluminum Pulley (HTD 5mm, 9mm Wide, 8mm SplineXS Bore)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -57650,7 +57707,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8354968965455603256}
   - component: {fileID: 7706271924943920414}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -57757,7 +57814,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8240906741822983950}
   - component: {fileID: 1004722347108383994}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -57810,7 +57867,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2436309322451587291}
   - component: {fileID: 5477883524797019749}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (3)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -58143,7 +58200,7 @@ GameObject:
   - component: {fileID: 8227253982918254173}
   - component: {fileID: 2884336319933532593}
   - component: {fileID: 8088765169542103207}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 3088A429_Carbon Steel Shim.022
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -58366,7 +58423,7 @@ GameObject:
   - component: {fileID: 3561867126536074286}
   - component: {fileID: 8773648732773364971}
   - component: {fileID: 5925248131558271335}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-31.008
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -58589,7 +58646,7 @@ GameObject:
   - component: {fileID: 7640007492311053721}
   - component: {fileID: 1115242401746481379}
   - component: {fileID: 5409564903636311959}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 94361A318_Short-Thread Alloy Steel Shoulder Screw.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -58843,7 +58900,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1836780739878956272}
   - component: {fileID: 6400232618933819895}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Cluster1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -59068,7 +59125,7 @@ GameObject:
   - component: {fileID: 2073488565659617439}
   - component: {fileID: 837502766953341315}
   - component: {fileID: 25602192484514271}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 0.5" ID Bearing (1.125" OD, 0.313" WD, Shielded, Flanged)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -59238,7 +59295,7 @@ GameObject:
   - component: {fileID: 5636488316186544135}
   - component: {fileID: 6300119675738529033}
   - component: {fileID: 2265764569675764631}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 3088A429_Carbon Steel Shim.026
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -59547,7 +59604,7 @@ GameObject:
   - component: {fileID: 5089125088094935132}
   - component: {fileID: 3625237324316543757}
   - component: {fileID: 7865064342147364335}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-31.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -60214,7 +60271,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6457630381911829425}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Turret (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -60618,7 +60675,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8880347424722666495}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 3937
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -60653,7 +60710,7 @@ GameObject:
   - component: {fileID: 3489804422568358934}
   - component: {fileID: 7352039416390914590}
   - component: {fileID: 8119151589869802625}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Part 46
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -61324,7 +61381,7 @@ GameObject:
   - component: {fileID: 1263911330285451088}
   - component: {fileID: 5705685450516460187}
   - component: {fileID: 1914945678601023705}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-30
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -61409,7 +61466,7 @@ GameObject:
   - component: {fileID: 5218558923717939314}
   - component: {fileID: 4111693974213701635}
   - component: {fileID: 1877017571818703727}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).015
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -61493,7 +61550,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7439335045826788527}
   - component: {fileID: 7161196566386641400}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Cluster6
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -61749,7 +61806,7 @@ GameObject:
   m_Component:
   - component: {fileID: 89824881930207634}
   - component: {fileID: 6852619518188062622}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box10
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -61802,7 +61859,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7736252572397207673}
   - component: {fileID: 5822341948714552586}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box11
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -61855,7 +61912,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5133310734584779609}
   - component: {fileID: 2832850212229601898}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box6
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -62443,7 +62500,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4715635549122614128}
   - component: {fileID: 2198674292785840385}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (15)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -62497,7 +62554,7 @@ GameObject:
   - component: {fileID: 6382072083298780793}
   - component: {fileID: 387933122786516840}
   - component: {fileID: 6549118594006158485}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-20
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -62582,7 +62639,7 @@ GameObject:
   - component: {fileID: 8609287470915895268}
   - component: {fileID: 5906157207039854933}
   - component: {fileID: 5210405729448327951}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 94361A318_Short-Thread Alloy Steel Shoulder Screw.006
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -62666,7 +62723,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5639902577508978070}
   - component: {fileID: 5474214514870680516}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (17)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -62718,7 +62775,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4193865139949690404}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: GeneratedClusterColliders
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -62766,7 +62823,7 @@ GameObject:
   - component: {fileID: 3470135249115083664}
   - component: {fileID: 3739480614825060965}
   - component: {fileID: 3773972557548326600}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-31.005
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -62850,7 +62907,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8436061343702871486}
   - component: {fileID: 2294550211941465952}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (16)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -62902,7 +62959,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2846781580167276975}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Shooter Wheel 3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -63264,7 +63321,7 @@ GameObject:
   - component: {fileID: 7010990975333923673}
   - component: {fileID: 8553162144411954623}
   - component: {fileID: 8335177090161510643}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 24t Aluminum Pulley (HTD 5mm, 9mm Wide, 1/2" Hex Bore).004
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -63519,7 +63576,7 @@ GameObject:
   - component: {fileID: 6387591561821154809}
   - component: {fileID: 118848048021150244}
   - component: {fileID: 1465123644592347677}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 16t Aluminum Pulley (HTD 5mm, 9mm Wide, 8mm SplineXS Bore)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -63934,7 +63991,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6531030912741186275}
   - component: {fileID: 3425275183984155247}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Cluster9
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -64073,7 +64130,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3498396399126616978}
   - component: {fileID: 5860470389459788357}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (5)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -64382,7 +64439,7 @@ GameObject:
   - component: {fileID: 8054169715142046533}
   - component: {fileID: 3392230591955212652}
   - component: {fileID: 583382218593319985}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1/2" Hex Bore Bearing (1.125" OD, 0.313" WD, Shielded, Flanged).002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -64713,7 +64770,7 @@ GameObject:
   - component: {fileID: 1503329342293021329}
   - component: {fileID: 6364372054868930387}
   - component: {fileID: 6895664650176097745}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-31.006
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65004,7 +65061,7 @@ GameObject:
   - component: {fileID: 1658084151098016755}
   - component: {fileID: 2959819262479612442}
   - component: {fileID: 4764487347179496323}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 36t Aluminum Pulley (HTD 5mm, 9mm Wide, 1/2" Hex Bore)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65396,7 +65453,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3902005536980381526}
   - component: {fileID: 527693633443835725}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (8)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65534,7 +65591,7 @@ GameObject:
   m_Component:
   - component: {fileID: 9208165020842538140}
   - component: {fileID: 7475935158261075405}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (6)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65789,7 +65846,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6946000923622010928}
   - component: {fileID: 9012280229601865985}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65844,7 +65901,7 @@ GameObject:
   - component: {fileID: 4785941590396696695}
   - component: {fileID: 7960920217046665960}
   - component: {fileID: 6075937883191332986}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-13 Adjustable shooter plate Spacer
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66196,7 +66253,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2268191912224805602}
   - component: {fileID: 5006822134830891510}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (12)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66250,7 +66307,7 @@ GameObject:
   - component: {fileID: 7678297703488764270}
   - component: {fileID: 3047153736981264530}
   - component: {fileID: 6546924518376755547}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-24
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66557,7 +66614,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5037805849373729610}
   - component: {fileID: 2493542346544210230}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Capsule (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66867,7 +66924,7 @@ GameObject:
   m_Component:
   - component: {fileID: 64049178359264861}
   - component: {fileID: 6358558578073430323}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (19)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -67006,7 +67063,7 @@ GameObject:
   - component: {fileID: 2933381704136858210}
   - component: {fileID: 1708877722763457550}
   - component: {fileID: 2011883261304666408}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1.625" Flex Wheel (40A, 1/2" Wide, 1/2" Hex Stretch Bore).002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -67090,7 +67147,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2672069962325383205}
   - component: {fileID: 2981298506972422814}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (7)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -67621,7 +67678,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2950016943798767365}
   - component: {fileID: 4673867466026991887}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Cluster9
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -67676,7 +67733,7 @@ GameObject:
   - component: {fileID: 9112930597126327835}
   - component: {fileID: 7545418305940043128}
   - component: {fileID: 4410801339516007211}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-19
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -68015,7 +68072,7 @@ GameObject:
   - component: {fileID: 1238795301270879799}
   - component: {fileID: 1802146928382451415}
   - component: {fileID: 7349385306690527079}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-16
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -68612,7 +68669,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5184783762274907190}
   - component: {fileID: 4922469198323403814}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Cluster2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -68922,7 +68979,7 @@ GameObject:
   - component: {fileID: 3552087965780099803}
   - component: {fileID: 5651581320536863746}
   - component: {fileID: 122800774781221177}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 4" Brass Flywheel (1/2" Triangle Bore)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -69006,7 +69063,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8488174274629362614}
   - component: {fileID: 1593328867742493962}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Cluster3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -69153,7 +69210,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6796109261158277202}
   - component: {fileID: 3465990502576229044}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (15)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -69291,7 +69348,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4384990501596851943}
   - component: {fileID: 5444304141759456684}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (16)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -69690,7 +69747,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8013157726614742757}
   - component: {fileID: 1806154606236000982}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box11
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -69830,7 +69887,7 @@ GameObject:
   - component: {fileID: 9162758417146381338}
   - component: {fileID: 2790975832571231862}
   - component: {fileID: 5279252000347348666}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-10 Shooter Plate Spacers.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70180,7 +70237,7 @@ GameObject:
   - component: {fileID: 1169159099540300909}
   - component: {fileID: 3046952892783321254}
   - component: {fileID: 6211769864058420842}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 45T 5M 9mm Wide Belt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70532,7 +70589,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 236019076032040060}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70760,7 +70817,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 103796079152957980}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: DynamicPhysics
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70879,7 +70936,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8550808848369472961}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: am-3949 2.25N OverMolded 500Hex Compliant Wheel V6.003 Pivot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -71392,7 +71449,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7896821941495483804}
   - component: {fileID: 1126122909862498725}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -71606,7 +71663,7 @@ GameObject:
   - component: {fileID: 4728549299924606587}
   - component: {fileID: 3725744995718230899}
   - component: {fileID: 3580498002448369639}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: WCP-0369-001 Rev1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -71690,7 +71747,7 @@ GameObject:
   m_Component:
   - component: {fileID: 819236096379518175}
   - component: {fileID: 5890857995106234308}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -71829,7 +71886,7 @@ GameObject:
   - component: {fileID: 2556519973513088932}
   - component: {fileID: 1659878121514889711}
   - component: {fileID: 8731657174127524140}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 60355K440_BALL BEARING (1).003
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -71914,7 +71971,7 @@ GameObject:
   - component: {fileID: 2521595802394045239}
   - component: {fileID: 8880579817936512158}
   - component: {fileID: 2812322740237590652}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 0.25" ID Bearing (0.5" OD, 0.188" WD, Shielded).006
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -72168,7 +72225,7 @@ GameObject:
   - component: {fileID: 910490254609145206}
   - component: {fileID: 5711076765423493602}
   - component: {fileID: 8641736868375901408}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 1/2" Rounded Hex (13.75mm) ID Bearing (1.125" OD, 0.313" WD, Shielded,
     Flanged)
   m_TagString: Untagged
@@ -72253,7 +72310,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1699958105914629680}
   - component: {fileID: 3062019765760866318}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (15)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -72604,7 +72661,7 @@ GameObject:
   - component: {fileID: 4809929726220446859}
   - component: {fileID: 7138422661913765179}
   - component: {fileID: 3701190619660179273}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-03 Shooter base Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -72689,7 +72746,7 @@ GameObject:
   - component: {fileID: 2765540877056937935}
   - component: {fileID: 2892796399381259747}
   - component: {fileID: 1438905018590763503}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-32.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -73446,7 +73503,7 @@ GameObject:
   - component: {fileID: 4924800978263300185}
   - component: {fileID: 8499008529656749849}
   - component: {fileID: 3301055676407747867}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SH-31.003
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -73615,7 +73672,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4448990194353798131}
   - component: {fileID: 985470963179142541}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Cluster12
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -73841,7 +73898,7 @@ GameObject:
   - component: {fileID: 2350822094407884354}
   - component: {fileID: 5869271078272295264}
   - component: {fileID: 6406748751628772281}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 32t Aluminum Spur Gear (20 DP, 1/2" Hex Bore).002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -74096,7 +74153,7 @@ GameObject:
   - component: {fileID: 6390010297282531869}
   - component: {fileID: 1907564893683237271}
   - component: {fileID: 7835819304829477449}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: 0.25" ID Bearing (0.5" OD, 0.188" WD, Shielded).001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -74266,7 +74323,7 @@ GameObject:
   - component: {fileID: 467365834320548275}
   - component: {fileID: 916198170344199791}
   - component: {fileID: 1561202331238206017}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Part 8
   m_TagString: Untagged
   m_Icon: {fileID: 0}

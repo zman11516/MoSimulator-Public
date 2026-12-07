@@ -1568,7 +1568,7 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3000
+  rpm: 2500
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
@@ -3139,7 +3139,7 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3000
+  rpm: 2500
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
@@ -6999,7 +6999,7 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3000
+  rpm: 2500
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
@@ -7678,7 +7678,7 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3000
+  rpm: 2500
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
@@ -43337,7 +43337,7 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3000
+  rpm: 2500
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
@@ -44709,6 +44709,11 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4254681986852745088, guid: fac5411432a8c96498487f1fffc06c74,
+        type: 3}
+      propertyPath: m_ImplicitCom
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4434090737477284943, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
       propertyPath: m_Material
@@ -45065,7 +45070,7 @@ PrefabInstance:
     - target: {fileID: 8555372738434930653, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
       propertyPath: realWorldWeightLbs
-      value: 120
+      value: 125
       objectReference: {fileID: 0}
     - target: {fileID: 8555372738434930653, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}

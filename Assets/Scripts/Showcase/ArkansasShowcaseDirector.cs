@@ -380,10 +380,21 @@ namespace MoSim.Showcase
             StartCoroutine(Run());
         }
 
+        // RobotSpawnController's spawn-complete flag only exists in the editor (#if UNITY_EDITOR), so player and
+        // modpack builds wait for the normal match robots to exist instead
+        private static bool InitialSpawnDone(RobotSpawnController rsc)
+        {
+#if UNITY_EDITOR
+            return rsc.EditorInitialSpawnComplete;
+#else
+            return FindFirstObjectByType<RobotBase>() != null;
+#endif
+        }
+
         private IEnumerator Run()
         {
             var rsc = FindFirstObjectByType<RobotSpawnController>();
-            while (rsc == null || !rsc.EditorInitialSpawnComplete)
+            while (rsc == null || !InitialSpawnDone(rsc))
             {
                 yield return null;
                 if (rsc == null) rsc = FindFirstObjectByType<RobotSpawnController>();

@@ -1453,8 +1453,8 @@ Transform:
   m_GameObject: {fileID: 270194740545130975}
   serializedVersion: 2
   m_LocalRotation: {x: 0.70400757, y: 0.003203111, z: 0.71017826, w: 0.0031752798}
-  m_LocalPosition: {x: 0.02412948, y: 0.012809044, z: 0.09948319}
-  m_LocalScale: {x: 0.99999976, y: 0.99999964, z: 0.99999976}
+  m_LocalPosition: {x: 0.024, y: 0.045, z: 0.099}
+  m_LocalScale: {x: 0.99999976, y: 5.008098, z: 0.99999976}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 401417284837457022}
@@ -13678,7 +13678,7 @@ MonoBehaviour:
   rpm: 800
   compressionStiffness: 500
   compressionDamping: 50
-  scrubForces: 100
+  scrubForces: 60
   motorSlipResponse: 0.15
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
@@ -24126,7 +24126,7 @@ Rigidbody:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_ImplicitCom: 0
+  m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
   m_IsKinematic: 0
@@ -24515,6 +24515,7 @@ MonoBehaviour:
   agitateHalfPeriod: 0.4
   trenchClearDistance: 1
   intakeMaxTorque: 400
+  intakeStowMaxTorque: 40
   intakeRpm: -3000
   intakeHoldRpm: -600
   rollerBedRpm: -4000
@@ -24894,7 +24895,7 @@ MonoBehaviour:
   rpm: 800
   compressionStiffness: 1100
   compressionDamping: 50
-  scrubForces: 100
+  scrubForces: 60
   motorSlipResponse: 0.01
   frictionCoupledToNormal: 1
   frictionCoefficient: 3
@@ -38530,7 +38531,7 @@ MonoBehaviour:
   rpm: 800
   compressionStiffness: 500
   compressionDamping: 50
-  scrubForces: 100
+  scrubForces: 60
   motorSlipResponse: 0.15
   frictionCoupledToNormal: 0
   frictionCoefficient: 20
@@ -46797,7 +46798,7 @@ MonoBehaviour:
   rpm: 800
   compressionStiffness: 500
   compressionDamping: 50
-  scrubForces: 100
+  scrubForces: 60
   motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
