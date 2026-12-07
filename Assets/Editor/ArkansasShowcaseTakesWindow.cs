@@ -5,6 +5,7 @@ using MoSim.Showcase;
 using UnityEditor;
 using UnityEngine;
 using Soundtrack = MoSim.Showcase.ArkansasShowcaseDirector.Soundtrack;
+using TakeCam = MoSim.Showcase.ArkansasShowcaseDirector.TakeCam;
 
 namespace MoSim.EditorTools
 {
@@ -16,7 +17,8 @@ namespace MoSim.EditorTools
     {
         private const string PrefTrack = "MoSim.ArkansasShowcase.Takes.Track";
         private const string PrefFieldCentric = "MoSim.ArkansasShowcase.Takes.FieldCentric";
-        private const string PrefDsCam = "MoSim.ArkansasShowcase.Takes.DsCam";
+        private const string PrefCamera = "MoSim.ArkansasShowcase.Takes.Camera";
+        private const string PrefOnlyMine = "MoSim.ArkansasShowcase.Takes.OnlyMine";
 
         private Vector2 _scroll;
         private readonly Dictionary<string, (DateTime stamp, ShowcaseTake take)> _cache = new();
@@ -36,10 +38,16 @@ namespace MoSim.EditorTools
             set => EditorPrefs.SetBool(PrefFieldCentric, value);
         }
 
-        private static bool DsCam
+        private static TakeCam StartCamera
         {
-            get => EditorPrefs.GetBool(PrefDsCam, false);
-            set => EditorPrefs.SetBool(PrefDsCam, value);
+            get => (TakeCam)EditorPrefs.GetInt(PrefCamera, 0);
+            set => EditorPrefs.SetInt(PrefCamera, (int)value);
+        }
+
+        private static bool OnlyMine
+        {
+            get => EditorPrefs.GetBool(PrefOnlyMine, true);
+            set => EditorPrefs.SetBool(PrefOnlyMine, value);
         }
 
         private void OnInspectorUpdate() => Repaint(); // live status while a segment runs
@@ -52,7 +60,7 @@ namespace MoSim.EditorTools
                 "Robots with no take keep their scripted moves, and the full clip replays every take.\n\n" +
                 "The robot's own controls: LT intake, RT shoot (5454 also fires in manual with it), LB manual shoot, " +
                 "RB pass, D-pad climb / stow, face buttons for each robot's specials. Start and Select do nothing here. " +
-                "C swaps between the shot's camera and the driver station view.",
+                "C cycles the camera: the shot's camera, the driver station, behind the robot. The video always uses the shot's camera.",
                 MessageType.Info);
 
             bool playing = EditorApplication.isPlayingOrWillChangePlaymode;
@@ -61,8 +69,13 @@ namespace MoSim.EditorTools
                 Track = (Soundtrack)EditorGUILayout.EnumPopup("Cut", Track);
                 FieldCentric = EditorGUILayout.Popup("Steering", FieldCentric ? 0 : 1,
                     new[] { "Field-centric (from the blue driver station)", "Robot-centric" }) == 0;
-                DsCam = EditorGUILayout.Popup("Camera at the start", DsCam ? 1 : 0,
-                    new[] { "The shot's camera", "Blue driver station" }) == 1;
+                StartCamera = (TakeCam)EditorGUILayout.Popup("Camera at the start", (int)StartCamera,
+                    new[] { "The shot's camera", "Blue driver station", "Behind the robot (robot-centric)" });
+                OnlyMine = EditorGUILayout.Popup(new GUIContent("Other robots while driving",
+                        "In the parts with all three robots. The part before it still plays as the video has it."),
+                    OnlyMine ? 0 : 1, new[] { "Only my robot", "Show them (their takes or scripts)" }) == 0;
+                if (StartCamera == TakeCam.Robot && FieldCentric)
+                    EditorGUILayout.HelpBox("Robot-centric steering matches this camera: stick up drives the way the camera faces.", MessageType.None);
             }
 
             string status = playing ? ArkansasShowcaseRecorder.Status() : ArkansasShowcaseRecorder.LastTakeMessage;
@@ -98,7 +111,7 @@ namespace MoSim.EditorTools
             EditorGUILayout.LabelField($"{start:F1}s - {end:F1}s  ({end - start:F1}s)", GUILayout.Width(150));
             if (GUILayout.Button(new GUIContent("Preview", "Play this part with its takes, without recording"), GUILayout.Width(70)))
             {
-                ArkansasShowcaseRecorder.PreviewTake(Track, segment, DsCam);
+                ArkansasShowcaseRecorder.PreviewTake(Track, segment, StartCamera);
                 GUIUtility.ExitGUI();
             }
             EditorGUILayout.EndHorizontal();
@@ -127,7 +140,7 @@ namespace MoSim.EditorTools
 
                 if (GUILayout.Button(take != null ? "Redo" : "Drive", GUILayout.Width(60)))
                 {
-                    ArkansasShowcaseRecorder.DriveTake(Track, segment, team, FieldCentric, DsCam);
+                    ArkansasShowcaseRecorder.DriveTake(Track, segment, team, FieldCentric, StartCamera, OnlyMine);
                     GUIUtility.ExitGUI();
                 }
                 using (new EditorGUI.DisabledScope(!File.Exists(Full(ArkansasShowcaseRecorder.PrevTakePath(Track, segment, team)))))

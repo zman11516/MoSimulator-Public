@@ -3881,8 +3881,8 @@ MonoBehaviour:
   movementAudioClip: {fileID: 8300000, guid: 7950062213654a4882ad915b55fafaea, type: 3}
   audioErrorThreshold: 0.25
   audioErrorDeltaThreshold: 25
-  movementAudioPitchRange: {x: 0.8, y: 1.1}
-  movementAudioVolumeRange: {x: 0.5, y: 0.7}
+  movementAudioPitchRange: {x: 0.8, y: 1.3}
+  movementAudioVolumeRange: {x: 0.5, y: 8}
   audioPitchSmoothSpeed: 8
   audioVolumeSmoothSpeed: 8
   audioResponseExponent: 0.2
@@ -65767,7 +65767,7 @@ MonoBehaviour:
   brakeModeMultiplyer: 1
   ignoreDisabledMode: 0
   lockJointOnDisable: 0
-  movementAudioClip: {fileID: 0}
+  movementAudioClip: {fileID: 8300000, guid: ce8546bc12ee49388c06a5d3d99a5988, type: 3}
   audioErrorThreshold: 0.25
   audioErrorDeltaThreshold: 25
   movementAudioPitchRange: {x: 0.4, y: 0.5}
@@ -65808,15 +65808,15 @@ MonoBehaviour:
   useTargetPosition: 0
   referencePoint: {fileID: 4997057051320102005}
   turretAxis: 1
-  angleOffset: 78.09261
+  angleOffset: 78.092606
   flipDirection: 0
   useStartingOffset: 0
   wrappingSettings:
     useNoWrap: 1
-    noWrapMin: -296.9074
-    noWrapMax: 143.0926
+    noWrapMin: -210
+    noWrapMax: 210
   trackContinuously: 1
-  steerFeedFowardConstant: 0.5
+  steerFeedFowardConstant: 0
   currentAngle: 0
 --- !u!1 &9119102771453972479
 GameObject:

@@ -17,6 +17,6 @@ MonoBehaviour:
   description: REBUILT Modpack Featuring 3937, 5454, 16
   previewImage: {fileID: 2800000, guid: 61daf1a874a582547ba679f876d8bcae, type: 3}
   tags: []
-  visibility: 0
+  visibility: 1
   publishedFileId: 3852252474
   autoBumpPatchOnBuild: 0

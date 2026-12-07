@@ -63,7 +63,10 @@ namespace MoSim.Showcase
         public string TakeSegment;              // ShotId name of the segment's first shot
         public int TakeTeam;
         public bool TakeFieldCentric = true;    // stick up = away from the blue driver station
-        public bool TakeDriverStationCam;       // drive from the blue driver station instead of the shot camera (C swaps)
+        public bool TakeOnlyMine = true;        // DriveTake: the other teams' robots aren't loaded in the driven segment
+        // What the camera shows while driving or previewing a take (C cycles through them). The video always uses Shot.
+        public enum TakeCam { Shot, DriverStation, Robot }
+        public TakeCam TakeCamera = TakeCam.Shot;
         public Dictionary<string, ShowcaseTake> Takes = new(); // ShowcaseTake.Key(segment, team)
         public ShowcaseTake CompletedTake { get; private set; }
 
@@ -478,6 +481,7 @@ namespace MoSim.Showcase
             {
                 if (existing == null) continue;
                 existing.gameObject.SetActive(false);
+                ForgetRobot(existing.gameObject);
                 Destroy(existing.gameObject);
             }
             yield return null;
@@ -788,6 +792,16 @@ namespace MoSim.Showcase
         private float _holdLeft;                    // countdown before the clock starts (cold open)
         private ShowcaseTake _recording;
         private Gamepad _driverPad;
+
+        // Driving with TakeOnlyMine: in the driven segment (its pre-roll plays as the video has it) only the driven
+        // team's robot is loaded. The rest aren't spawned or staged at all: nothing invisible to bump into, and the
+        // three-robot segments run much faster.
+        private bool LeftOut(ShotId shot, int team)
+        {
+            if (RunMode != Mode.DriveTake || !TakeOnlyMine || team == TakeTeam) return false;
+            float start = ShotStart(shot);
+            return start >= _takeGoAt - 0.001f && start < _takeEndAt;
+        }
 
         private float PreRollStart(int first)
         {
@@ -1159,6 +1173,7 @@ namespace MoSim.Showcase
 
         private void Stage(ShotId shot, int team)
         {
+            if (LeftOut(shot, team)) return;
             int slot = Array.IndexOf(_stageSlotUsed, false);
             if (slot < 0) { Debug.LogWarning($"[ArkansasShowcase] No free staging spot for {team} ({shot})"); return; }
             var (_, yaw) = DeployPose(shot, team);
@@ -1229,6 +1244,7 @@ namespace MoSim.Showcase
 
         private Actor Deploy(ShotId shot, int team, Script script)
         {
+            if (LeftOut(shot, team)) return new Actor { Team = team, Script = script }; // not in _actors: no robot
             var (pos, yaw) = DeployPose(shot, team);
             Actor a = null;
             foreach (var x in _actors)
@@ -1456,6 +1472,8 @@ namespace MoSim.Showcase
                 Debug.LogError($"[ArkansasShowcase] Missing prefab for team {team}");
                 return new Actor { Team = team, Script = script };
             }
+            // Spawns straight from a shot (the lineup, hero and intake shots); Stage and Deploy check their own shot.
+            if (script != Script.Staged && LeftOut(Shots[_shot].Id, team)) return new Actor { Team = team, Script = script };
 
             // Adding a device re-resolves every robot's actions, and an action whose button or stick was already held
             // then never reports it again (the value doesn't change). Robots already running let go of their
@@ -1508,6 +1526,7 @@ namespace MoSim.Showcase
                     }
                     else
                     {
+                        UnlistFromStabilizer(go, preload);
                         preload.SetActive(false);
                         Destroy(preload);
                     }
@@ -1533,8 +1552,7 @@ namespace MoSim.Showcase
             foreach (var f in a.Fuel)
             {
                 if (f == null) continue;
-                f.SetActive(false);
-                Destroy(f);
+                RemoveFuel(f);
             }
             a.Fuel.Clear();
             if (a.Go != null)
@@ -1542,9 +1560,48 @@ namespace MoSim.Showcase
                 // Deactivate first: Destroy is deferred, and a robot spawned this frame on the same spot
                 // would otherwise share a physics step with it.
                 a.Go.SetActive(false);
+                ForgetRobot(a.Go);
                 Destroy(a.Go);
             }
             if (a.Pad != null && a.Pad.added) InputSystem.RemoveDevice(a.Pad);
+        }
+
+        // Outposts list their alliance's robots when each one starts and never drop one that is destroyed: take it off
+        // by hand, or every outpost throws on every physics step from then on (and the frame rate goes with it).
+        private static void ForgetRobot(GameObject go)
+        {
+            var root = go.transform;
+            foreach (var o in FindObjectsByType<Games.Rebuilt.FieldScripts.Outpost>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                o.Robots?.RemoveAll(r => r == null || r.transform.IsChildOf(root));
+        }
+
+        private static readonly System.Reflection.FieldInfo StabilizerBodies =
+            typeof(RobotFramework.Components.JointStackStabilizer).GetField("rigidbodies",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+        // A robot's JointStackStabilizer lists every rigidbody under it when it wakes, preload fuel included, and sets
+        // each one on every physics step: a destroyed preload left on that list throws every step. Kept preloads stay
+        // on it, because it also holds them at 12 / 8 solver iterations (the project default is 4 / 1): without that
+        // they push through the hopper. They are only destroyed together with their robot (DespawnActor).
+        private static void UnlistFromStabilizer(GameObject robot, GameObject ball)
+        {
+            var rb = ball.GetComponent<Rigidbody>();
+            if (rb == null || StabilizerBodies == null) return;
+            foreach (var stab in robot.GetComponentsInChildren<RobotFramework.Components.JointStackStabilizer>(true))
+                if (StabilizerBodies.GetValue(stab) is List<Rigidbody> bodies) bodies.Remove(rb);
+        }
+
+        // Fuel the showcase takes away is switched off now and destroyed a moment later. Each hub's scorer remembers the
+        // balls inside it and reads each one again the frame it leaves: a ball destroyed while in the hub threw there,
+        // before the scorer could forget it, on every frame after. Switched off, it reads fine and is dropped.
+        // (5454's preloads are still destroyed at once in Spawn: they never reach the hub, and a switched-off one
+        // still under the robot would be caught by RobotBase.Start's rigidbody list.)
+        private const float FuelRemoveDelay = 0.5f;
+
+        private static void RemoveFuel(GameObject f)
+        {
+            f.SetActive(false);
+            Destroy(f, FuelRemoveDelay);
         }
 
         private void DespawnAll(bool includeStaged = false)
@@ -1934,8 +1991,7 @@ namespace MoSim.Showcase
                     if (f == null || !_fuelStill.TryGetValue(f, out var st)) continue;
                     // Only balls riding high on the robot: fuel resting on the hopper floor waits its turn.
                     if (st.still < 0.8f || st.local.y < 0.30f || st.local.magnitude > 0.8f) continue;
-                    f.SetActive(false);
-                    Destroy(f);
+                    RemoveFuel(f);
                     a.Fuel.RemoveAt(i);
                     _fuelStill.Remove(f);
                 }
@@ -2271,10 +2327,13 @@ namespace MoSim.Showcase
 
             if (RunMode != Mode.Record && Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame)
             {
-                TakeDriverStationCam = !TakeDriverStationCam;
+                TakeCamera = (TakeCam)(((int)TakeCamera + 1) % 3);
                 _snapCamera = true;
             }
-            var c = RunMode != Mode.Record && TakeDriverStationCam ? DriverStationShot() : ComputeShot();
+            var c = RunMode == Mode.Record ? ComputeShot()
+                : TakeCamera == TakeCam.DriverStation ? DriverStationShot()
+                : TakeCamera == TakeCam.Robot ? RobotShot()
+                : ComputeShot();
             if (_snapCamera)
             {
                 _snapCamera = false;
@@ -2333,13 +2392,54 @@ namespace MoSim.Showcase
         private CamShot DriverStationShot()
         {
             Vector3 look = new Vector3(2.5f, 0.3f, 0f);
+            var a = CamTarget();
+            if (a != null) look = Vector3.Lerp(look, a.Go.transform.position, 0.6f);
+            return new CamShot { Pos = new Vector3(9.6f, 2.6f, 0f), Look = look, Fov = 62f, Follow = 0.3f };
+        }
+
+        // The robot the take cameras watch: the one being driven (before GO, the one that will be), or in a preview
+        // the first robot replaying a take. Robots loading off camera don't count.
+        private Actor CamTarget()
+        {
+            Actor pick = null;
             foreach (var a in _actors)
             {
-                if (a.Go == null || !(a.Driven || (RunMode == Mode.PreviewTake && a.Take != null))) continue;
-                look = Vector3.Lerp(look, a.Go.transform.position, 0.6f);
-                break;
+                if (a.Go == null || a.Staged) continue;
+                if (a.Driven) return a;
+                if (pick == null && (RunMode == Mode.DriveTake ? a.Team == TakeTeam : a.Take != null)) pick = a;
             }
-            return new CamShot { Pos = new Vector3(9.6f, 2.6f, 0f), Look = look, Fov = 62f, Follow = 0.3f };
+            return pick;
+        }
+
+        private const float ChaseBack = 3.0f, ChaseHeight = 1.5f, ChaseLookAhead = 1.6f, ChaseTurnTime = 0.25f;
+        private float _chaseYaw, _chaseYawVel;
+        private readonly RaycastHit[] _chaseHits = new RaycastHit[64]; // room for loose fuel along the ray
+
+        // Drive view for takes, robot-centric: behind the robot, turning with it (a little behind its turns so the
+        // physics wobble doesn't shake the picture). Pulled in when a wall or the trench is between the camera and it.
+        private CamShot RobotShot()
+        {
+            var a = CamTarget();
+            if (a == null) return ComputeShot();
+            var tr = a.Go.transform;
+            float yaw = tr.eulerAngles.y;
+            _chaseYaw = _snapCamera ? yaw : Mathf.SmoothDampAngle(_chaseYaw, yaw, ref _chaseYawVel, ChaseTurnTime, Mathf.Infinity, _editDt);
+            if (_snapCamera) _chaseYawVel = 0f;
+
+            Vector3 fwd = Quaternion.Euler(0f, _chaseYaw, 0f) * Vector3.forward;
+            Vector3 pivot = tr.position + Vector3.up * 0.5f;
+            Vector3 pos = tr.position - fwd * ChaseBack + Vector3.up * ChaseHeight;
+
+            // Only the field itself blocks the view: robots and fuel all carry rigidbodies.
+            Vector3 d = pos - pivot;
+            float len = d.magnitude, clear = len;
+            int n = Physics.RaycastNonAlloc(pivot, d / len, _chaseHits, len, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (_chaseHits[i].collider.attachedRigidbody == null && _chaseHits[i].distance < clear) clear = _chaseHits[i].distance;
+            if (clear < len) pos = pivot + d / len * Mathf.Max(0.5f, clear - 0.2f);
+
+            Vector3 look = tr.position + fwd * ChaseLookAhead + Vector3.up * 0.35f;
+            return new CamShot { Pos = pos, Look = look, Fov = 70f, Follow = 0.08f };
         }
 
         private static Vector3 Orbit(Vector3 center, float radius, float height, float angleDeg)
@@ -2698,9 +2798,9 @@ namespace MoSim.Showcase
             _hudTime.text = live ? $"{Mathf.Max(0f, _takeEndAt - t):F1}s LEFT" : "";
             _hudCount.text = !driving ? "" : toGo > 0f ? Mathf.CeilToInt(toGo).ToString() : "GO";
             SetAlpha(_hudCount, toGo > 0f ? 0.9f : Mathf.Clamp01((toGo + 0.6f) / 0.3f));
-            _hudHelp.text = driving
-                ? "C: SWAP CAMERA (SHOT / DRIVER STATION)      STOP PLAY MODE TO THROW THE TAKE AWAY"
-                : "C: SWAP CAMERA (SHOT / DRIVER STATION)";
+            string Cam(TakeCam cam, string name) => TakeCamera == cam ? $"<color=#ffd040>[{name}]</color>" : name;
+            string cams = $"C: CAMERA  {Cam(TakeCam.Shot, "SHOT")}  {Cam(TakeCam.DriverStation, "DRIVER STATION")}  {Cam(TakeCam.Robot, "ROBOT")}";
+            _hudHelp.text = driving ? cams + "      STOP PLAY MODE TO THROW THE TAKE AWAY" : cams;
         }
 
         private static Image FullScreen(Transform parent, string name, Color color)

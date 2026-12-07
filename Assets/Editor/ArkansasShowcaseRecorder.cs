@@ -37,7 +37,8 @@ namespace MoSim.EditorTools
         private const string SegmentKey = "MoSim.ArkansasShowcase.Segment";
         private const string TakeTeamKey = "MoSim.ArkansasShowcase.TakeTeam";
         private const string FieldCentricKey = "MoSim.ArkansasShowcase.FieldCentric";
-        private const string DsCamKey = "MoSim.ArkansasShowcase.DsCam";
+        private const string TakeCamKey = "MoSim.ArkansasShowcase.TakeCam";
+        private const string OnlyMineKey = "MoSim.ArkansasShowcase.OnlyMine";
         // Driven takes, one folder per cut: <segment>_<team>.json (the take before it is kept as .prev.json).
         public const string TakesRoot = "Assets/Showcase/Takes";
 
@@ -83,20 +84,22 @@ namespace MoSim.EditorTools
         public static string Run(ArkansasShowcaseDirector.Soundtrack track) => Launch(track, ArkansasShowcaseDirector.Mode.Record);
 
         /// <summary>Runs one segment of the cut and records <paramref name="team"/>'s robot driven from your controller.</summary>
-        public static string DriveTake(ArkansasShowcaseDirector.Soundtrack track, string segment, int team, bool fieldCentric, bool driverStationCam)
+        public static string DriveTake(ArkansasShowcaseDirector.Soundtrack track, string segment, int team, bool fieldCentric,
+            ArkansasShowcaseDirector.TakeCam camera, bool onlyMine = true)
         {
+            SessionState.SetBool(OnlyMineKey, onlyMine);
             SessionState.SetString(SegmentKey, segment);
             SessionState.SetInt(TakeTeamKey, team);
             SessionState.SetBool(FieldCentricKey, fieldCentric);
-            SessionState.SetBool(DsCamKey, driverStationCam);
+            SessionState.SetInt(TakeCamKey, (int)camera);
             return Launch(track, ArkansasShowcaseDirector.Mode.DriveTake);
         }
 
         /// <summary>Runs one segment of the cut with its takes, no recording.</summary>
-        public static string PreviewTake(ArkansasShowcaseDirector.Soundtrack track, string segment, bool driverStationCam)
+        public static string PreviewTake(ArkansasShowcaseDirector.Soundtrack track, string segment, ArkansasShowcaseDirector.TakeCam camera)
         {
             SessionState.SetString(SegmentKey, segment);
-            SessionState.SetBool(DsCamKey, driverStationCam);
+            SessionState.SetInt(TakeCamKey, (int)camera);
             return Launch(track, ArkansasShowcaseDirector.Mode.PreviewTake);
         }
 
@@ -232,7 +235,8 @@ namespace MoSim.EditorTools
             _director.TakeSegment = SessionState.GetString(SegmentKey, "");
             _director.TakeTeam = SessionState.GetInt(TakeTeamKey, 0);
             _director.TakeFieldCentric = SessionState.GetBool(FieldCentricKey, true);
-            _director.TakeDriverStationCam = SessionState.GetBool(DsCamKey, false);
+            _director.TakeCamera = (ArkansasShowcaseDirector.TakeCam)SessionState.GetInt(TakeCamKey, 0);
+            _director.TakeOnlyMine = SessionState.GetBool(OnlyMineKey, true);
             _director.Takes = LoadTakes(_director.Track);
             if (_director.Takes.Count > 0)
                 Debug.Log($"[ArkansasShowcase] Driven takes: {string.Join(", ", _director.Takes.Keys)}");
