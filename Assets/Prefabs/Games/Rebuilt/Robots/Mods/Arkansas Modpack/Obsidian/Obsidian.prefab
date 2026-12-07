@@ -14124,6 +14124,8 @@ Transform:
   - {fileID: 2634897281176661806}
   - {fileID: 1760802367101320390}
   - {fileID: 1869185528081454460}
+  - {fileID: 6941955610356657264}
+  - {fileID: 7525398524530479102}
   m_Father: {fileID: 8683807850017090050}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1820987901149851324
@@ -55359,6 +55361,61 @@ Transform:
   m_Children: []
   m_Father: {fileID: 3926595211416471177}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7589268854034656166
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7525398524530479102}
+  - component: {fileID: 5599410495354908390}
+  m_Layer: 0
+  m_Name: Rail R 3 (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7525398524530479102
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7589268854034656166}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.3961866, y: 0.61591196, z: 0.5356839, w: 0.4203945}
+  m_LocalPosition: {x: 0.10656053, y: 0.05096659, z: 0.027846381}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7607710442994310700}
+  m_LocalEulerAnglesHint: {x: -83.206, y: -158.841, z: -18.549}
+--- !u!136 &5599410495354908390
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7589268854034656166}
+  m_Material: {fileID: 13400000, guid: 9da9d97a56c6de54ebbfdd35c00059da, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.026
+  m_Height: 0.08352524
+  m_Direction: 2
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &7593327231068812086
 GameObject:
   m_ObjectHideFlags: 0
@@ -59694,6 +59751,61 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8175974007711386260
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6941955610356657264}
+  - component: {fileID: 4561681282927171554}
+  m_Layer: 0
+  m_Name: Rail L 3 (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6941955610356657264
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8175974007711386260}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.3798365, y: 0.62188655, z: 0.53190565, w: 0.43134427}
+  m_LocalPosition: {x: 0.06282611, y: 0.04666066, z: -0.084801674}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7607710442994310700}
+  m_LocalEulerAnglesHint: {x: -81.591, y: -171.608, z: -5.321}
+--- !u!136 &4561681282927171554
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8175974007711386260}
+  m_Material: {fileID: 13400000, guid: 9da9d97a56c6de54ebbfdd35c00059da, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.026
+  m_Height: 0.08352524
+  m_Direction: 2
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &8188457273492483199
 GameObject:
   m_ObjectHideFlags: 0
@@ -67610,6 +67722,7 @@ MonoBehaviour:
   agitateStepDistance: -1.5
   agitateBackoffDistance: 1
   agitateHalfPeriod: 0.4
+  agitateStowedTolerance: 1
   agitateRollerDivider: 4
   spinTopRollerWhileShooting: 1
   spindexerReverseRpm: -1000
