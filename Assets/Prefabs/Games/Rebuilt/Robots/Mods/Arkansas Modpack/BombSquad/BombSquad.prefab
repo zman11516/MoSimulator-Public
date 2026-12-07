@@ -13678,8 +13678,8 @@ MonoBehaviour:
   rpm: 800
   compressionStiffness: 500
   compressionDamping: 50
-  scrubForces: 60
-  motorSlipResponse: 0.15
+  scrubForces: 40
+  motorSlipResponse: 0.01
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -24528,7 +24528,7 @@ MonoBehaviour:
   shooterYawOffset: 180
   aimTolerance: 3
   hoodFeedTolerance: 1.5
-  shootOnTheMove: 1
+  shootOnTheMove: 0
   sotmBallSpeed: 6
   sotmVelocitySmoothing: 0.2
   debugShooting: 1
@@ -24895,7 +24895,7 @@ MonoBehaviour:
   rpm: 800
   compressionStiffness: 1100
   compressionDamping: 50
-  scrubForces: 60
+  scrubForces: 40
   motorSlipResponse: 0.01
   frictionCoupledToNormal: 1
   frictionCoefficient: 3
@@ -38531,8 +38531,8 @@ MonoBehaviour:
   rpm: 800
   compressionStiffness: 500
   compressionDamping: 50
-  scrubForces: 60
-  motorSlipResponse: 0.15
+  scrubForces: 40
+  motorSlipResponse: 0.01
   frictionCoupledToNormal: 0
   frictionCoefficient: 20
   oppositeReaction: 1
@@ -46798,8 +46798,8 @@ MonoBehaviour:
   rpm: 800
   compressionStiffness: 500
   compressionDamping: 50
-  scrubForces: 60
-  motorSlipResponse: 1
+  scrubForces: 40
+  motorSlipResponse: 0.01
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -47084,7 +47084,7 @@ MonoBehaviour:
   netHeight: 0.43
   restLengthScale: 1.2
   subSteps: 6
-  stretchCompliance: 0.2
+  stretchCompliance: 0.15
   shearCompliance: 0.0001
   bendCompliance: 0.01
   damping: 0.25
