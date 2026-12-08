@@ -10,7 +10,7 @@ using RobotFramework.Enums;
 using UnityEngine;
 
 // FRC 3937 Breakaway: turret shooter with an adjustable hood, pivoting over-the-bumper intake, roller-bed hopper with
-// a telescoping front extension, feeder tower. No climber in the CAD. Built on the docs' Rebuilt turret template
+// a front extension that pivots on the intake shaft, feeder tower. No climber in the CAD. Built on the docs' Rebuilt turret template
 // (RebuiltTurretRobot): zone dispatch (AllianceZone / NeutralZone) and shooter dispatch (Intaking / Shooting / ... / Feed)
 // come from the base.
 //
@@ -25,7 +25,7 @@ public class Breakaway : RebuiltTurretRobot
     [SerializeField] private GenericTurret turret;        // "Turret": GenericJoint (Y axis) + GenericTurret
     [SerializeField] private GenericJoint hoodJoint;      // "Hood" (on the turret): GenericJoint (X = SH-16 pivot shaft), CAD pose = 0
     [SerializeField] private GenericJoint intakeJoint;    // "Intake Arm": GenericJoint (X axis), CAD pose = deployed
-    [SerializeField] private GenericJoint hopperJoint;    // "Hopper Extension": linear GenericJoint (Z = forward), starts retracted
+    [SerializeField] private GenericJoint hopperJoint;    // "Hopper Extension": GenericJoint (X axis) on the intake shaft IN-09, CAD pose = deployed
 
     [Header("Rollers")]
     // Roller groups (made by Guess Interaction Roller; each roller's running rpm and motor are set in the Inspector)
@@ -53,7 +53,17 @@ public class Breakaway : RebuiltTurretRobot
     // the angle the arm (and the pivot plates riding on it) is posed at in the prefab: the prefab holds it stowed,
     // inside the frame. GenericJoint reads the prefab pose as 0, so targets are sent relative to this; 0 = CAD pose
     [SerializeField] private float intakePrefabAngle = 0f;
-    [SerializeField] private float hopperExtendedDistance = 12f;  // inches the extension slides out (set from the CAD)
+    // Hopper extension (side walls Part 15 / 15.001, front wall Part 16 and their printed hubs IN-39 / IN-40 / Part 57 /
+    // Part 58): it turns on the intake shaft, through the 1.28" hole in each side wall. The arm's IN-37 spacers ride in
+    // an arc slot in each wall (hopperSlotTravel degrees long), so the arm moves that far between pushing the walls out
+    // and pulling them back (agitation never moves them). Stowed, the spacers sit at the slot's far end and the walls
+    // lean back: on a deploy the arm crosses the slot, pushes them up past their balance point, and they fall out onto
+    // the spacers and ride down to their stop. A stow drags them back the same way. GenericJoint reads the prefab
+    // (stowed) pose as 0.
+    [SerializeField] private float hopperDeployedAngle = 0f;      // the CAD pose is deployed
+    [SerializeField] private float hopperPrefabAngle = -70.8f;    // the stowed pose the prefab holds
+    [SerializeField] private float hopperSlotTravel = 49.2f;      // degrees of arm travel along the walls' slots
+    [SerializeField] private float hopperBalanceAngle = -59.5f;   // the walls' weight is straight over the shaft here
     [SerializeField] private float hoodMaxAngle = 40f;            // degrees from the CAD pose
     [SerializeField] private float hoodStowAngle = -25f;          // stowed hood angle when not shooting (to clear the trench)
     [SerializeField] private float manualHoodAngle = 15f;
@@ -80,6 +90,8 @@ public class Breakaway : RebuiltTurretRobot
     // Printed plates on the fixed intake (under "Intake / Model", not the arm) that turn on the arm's pivot shaft. They
     // start up inside the frame with the stowed arm; the first deploy pushes them down with the arm and they stay down
     // (they never follow the arm back up: stow and agitation leave them in place). Matched by exact object name.
+    // Plates under the Hopper Extension are skipped: IN-39 / IN-40 / Part 57 / Part 58 are the hopper walls' hubs and
+    // now turn with the hopper joint (the prefab's list is empty).
     [SerializeField] private string[] pivotPlateNames = { "IN-40 3d Printed", "IN-39 3d Printed", "Part 57", "Part 58" };
     [SerializeField] private float pivotPlateLatchTolerance = 2f; // deg from intakeDeployedAngle at which they lock down
 
@@ -159,8 +171,6 @@ public class Breakaway : RebuiltTurretRobot
     private float _intakeTarget;
     private bool _intakeDeployed;
     private float _hoodTarget;
-    private bool _hopperOut;
-    private bool _hopperLocked;
     private bool _passing;
     private bool _wasShooting;
     private float _shootStart;
@@ -215,8 +225,6 @@ public class Breakaway : RebuiltTurretRobot
         _intakeTarget = intakeStowedAngle;
         _hoodTarget = hoodStowAngle;
 
-        _hopperOut = false;
-        _hopperLocked = false;
         CacheArmPrefabToCad();
         FindPivotPlates();
         FindBumperGuide();
@@ -466,8 +474,6 @@ public class Breakaway : RebuiltTurretRobot
             _agitateUp = false;
             _intakeTarget = _intakeDeployed ? intakeDeployedAngle : intakeStowedAngle;
         }
-        // the hopper extension goes out the first time the intake deploys (start of match) and stays out
-        if (_intakeDeployed) _hopperOut = true;
         DebugState();
     }
 
@@ -501,16 +507,17 @@ public class Breakaway : RebuiltTurretRobot
         hoodJoint.SetTargetAngle(_hoodTarget).withAxis(JointAxis.X);
         // the prefab pose reads as 0 and sits at intakePrefabAngle (stowed), so the target is relative to it
         intakeJoint.SetTargetAngle(_intakeTarget - intakePrefabAngle).withAxis(JointAxis.X).useCustomStartingOffset(intakeDeployedAngle);
-        // the extension starts retracted inside the frame (0), slides out once, then locks there (like CC's hopper)
-        if (!_hopperLocked)
+        // the extension follows the arm through its slots, out on a deploy and back on a stow; agitation stays inside
+        // the slots' free travel. Behind their balance point the walls lean back on the arm (the near end of the slots),
+        // never past their stowed rest; past it they fall forward onto the far end, hopperSlotTravel ahead of the arm,
+        // never past their deployed stop. The prefab pose reads as 0, so targets are relative to it.
         {
-            hopperJoint.SetLinearTarget(_hopperOut ? hopperExtendedDistance : 0f).withAxis(JointAxis.Z);
-            float outInches = Mathf.Abs((float)hopperJoint.GetAxisLocation(JointAxis.Z)) / 0.0254f;
-            if (_hopperOut && outInches >= hopperExtendedDistance - 0.5f)
-            {
-                hopperJoint.lockAllAxis();
-                _hopperLocked = true;
-            }
+            float s = Mathf.Sign(intakeDeployedAngle - intakeStowedAngle); // +1 when "deployed" is the larger angle
+            float arm = s * ArmAngle();
+            float target = s * HopperAngle() < s * hopperBalanceAngle
+                ? s * Mathf.Clamp(arm, s * hopperPrefabAngle, s * hopperDeployedAngle)
+                : s * Mathf.Min(s * hopperDeployedAngle, arm + hopperSlotTravel);
+            hopperJoint.SetTargetAngle(target - hopperPrefabAngle).withAxis(JointAxis.X).useCustomStartingOffset(hopperDeployedAngle);
         }
         UpdatePivotPlates();
         UpdateBumperGuide();
@@ -519,6 +526,7 @@ public class Breakaway : RebuiltTurretRobot
     // GenericJoint.GetAngle() is measured from the prefab pose and wraps to 0..360: add the prefab pose's angle and
     // bring it into -180..180 so intakeStowedAngle / intakeDeployedAngle comparisons work
     private float ArmAngle() => Mathf.DeltaAngle(0f, (float)intakeJoint.GetAngle() + intakePrefabAngle);
+    private float HopperAngle() => Mathf.DeltaAngle(0f, (float)hopperJoint.GetAngle() + hopperPrefabAngle);
 
     // ---- bumper guide: starts swung back, the bumper pushes it into place on the first deploy, then it stays
     private static Vector3 RendererCentre(Transform t)
@@ -666,6 +674,7 @@ public class Breakaway : RebuiltTurretRobot
         foreach (var t in GetComponentsInChildren<Transform>(true))
         {
             if (!names.Contains(t.name) || t.parent == null || t.IsChildOf(arm)) continue;
+            if (hopperJoint != null && t.IsChildOf(hopperJoint.transform)) continue;   // hopper hubs turn with the hopper joint
             // the prefab rests the plates on the arm (both at intakePrefabAngle), so this is the plate's pose in the
             // arm frame; their latched pose is that same pose turned with the arm to the CAD (deployed) angle
             Matrix4x4 armInParent = t.parent.worldToLocalMatrix * arm.localToWorldMatrix;
@@ -908,12 +917,11 @@ public class Breakaway : RebuiltTurretRobot
         if (!debugShooting || !(shoot || IntakeAction) || Time.time < _nextDebug) return;
         _nextDebug = Time.time + 0.5f;
         float err = turret.GetError();
-        float hopperIn = (float)hopperJoint.GetAxisLocation(JointAxis.Z) / 0.0254f;
         Vector3 target = turret.GetCurrentTarget();
         float dist = Vector3.Distance(new Vector3(target.x, 0f, target.z),
                                       new Vector3(turret.transform.position.x, 0f, turret.transform.position.z));
         Debug.Log($"[Breakaway] intake={(bool)IntakeAction} deployed={_intakeDeployed} arm={ArmAngle():F0}/{_intakeTarget:F0} guide={bumperGuideStartAngle * _guideBack:F0} " +
-                  $"hopperOut={_hopperOut} locked={_hopperLocked} hopperPos={hopperIn:F1}in/{hopperExtendedDistance:F1} | " +
+                  $"hopper={HopperAngle():F0} | " +
                   $"outtake={(bool)OuttakeAction} manual={(bool)ManualShoot} pass={(bool)AutoPass} passing={_passing} " +
                   $"agitating={_agitating} nearTrench={NearTrench()} turretErr={err:F1} aligned={Aligned()} dist={dist:F2}m | " +
                   $"hood={Mathf.DeltaAngle(0f, (float)hoodJoint.GetAngle()):F1}/{_hoodTarget:F1} | intake {Rpm(intakeRollers)} | hopper {Rpm(hopperRollers)} | feeder {Rpm(feederRollers)} | " +

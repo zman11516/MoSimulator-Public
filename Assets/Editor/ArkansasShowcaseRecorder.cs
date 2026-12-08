@@ -25,6 +25,13 @@ namespace MoSim.EditorTools
         private const string FuelPrefabPath = "Assets/Prefabs/Games/Rebuilt/Fuel.prefab";
         private const string FontPath = "Assets/Imports/UI/Fonts/Kardust TS Condensed Bold Italic SDF.asset";
         private const string LogoPath = "Assets/Imports/UI/Images/MoSimulatorLogo.png";
+        private const string BeamShaderPath = "Assets/Scripts/Showcase/ShowcaseLightBeam.shader";
+        private const string OverlayUIShaderPath = "Assets/Scripts/Showcase/ShowcaseOverlayUI.shader";
+        private const string UnpremultiplyShaderPath = "Assets/Scripts/Showcase/ShowcaseUnpremultiply.shader";
+        // The overlay (title, name cards, letterbox bars, fades, flash, end card) is recorded to a file of its own,
+        // <name>_Overlay.mov (ProRes 4444 with transparency), and the video is the picture without it; the Resolve
+        // timeline stacks the two. Set to false to bake the overlay into the video as before.
+        private const bool SeparateOverlays = true;
         // The edit is cut to this track's beat grid (90 BPM, drop at 10.07s). Set to false to record without music.
         private const bool IncludeMusic = true;
         private const string MusicPath = "Assets/Universe Sounds Free Pack/Music/Battle Music.mp3";
@@ -65,7 +72,10 @@ namespace MoSim.EditorTools
         public static string LastTakeMessage { get; private set; }
         private static ArkansasShowcaseDirector _director;
         private static RecorderController _recorder;
+        private static MovieRecorderSettings _movieSettings, _overlaySettings;
         private static string _outputFileBase;
+        private static int _startRenderedFrame;
+        private const int RecordFps = 60;
 
         static ArkansasShowcaseRecorder()
         {
@@ -116,6 +126,26 @@ namespace MoSim.EditorTools
                 EditorSceneManager.OpenScene(RebuiltScenePath);
             }
 
+            if (mode == ArkansasShowcaseDirector.Mode.Record)
+            {
+                // The recorder can't overwrite a video another program has open (Resolve, a player), and only says
+                // so in the Console once it's running: check first.
+                string dir = Path.Combine(Path.GetFullPath(Path.Combine(Application.dataPath, "..")), "Recordings");
+                string name = track == ArkansasShowcaseDirector.Soundtrack.VivaldiWinter ? "ArkansasReveal_Vivaldi" : "ArkansasReveal";
+                foreach (string ext in new[] { ".mp4", "_Overlay.mov" })
+                {
+                    string file = Path.Combine(dir, name + ext);
+                    if (!File.Exists(file)) continue;
+                    try { using (File.Open(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } }
+                    catch (IOException)
+                    {
+                        string msg = $"{Path.GetFileName(file)} is open in another program (Resolve or a video player). Close it, then record again.";
+                        EditorUtility.DisplayDialog("Can't record the reveal", msg, "OK");
+                        return msg;
+                    }
+                }
+                SetPlayMaximized();
+            }
             SessionState.SetBool(PendingKey, true);
             SessionState.SetInt(TrackKey, (int)track);
             SessionState.SetInt(ModeKey, (int)mode);
@@ -203,7 +233,12 @@ namespace MoSim.EditorTools
             if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(PendingKey, false))
             {
                 SessionState.SetBool(PendingKey, false);
+                MaximizeNowIfNeeded();
                 BeginShowcase();
+            }
+            else if (state == PlayModeStateChange.EnteredEditMode)
+            {
+                RestorePlayMaximized();
             }
             else if (state == PlayModeStateChange.ExitingPlayMode)
             {
@@ -226,12 +261,16 @@ namespace MoSim.EditorTools
             _director.FuelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FuelPrefabPath);
             _director.Font = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(FontPath);
             _director.LogoSprite = AssetDatabase.LoadAssetAtPath<Sprite>(LogoPath);
+            _director.BeamShader = AssetDatabase.LoadAssetAtPath<Shader>(BeamShaderPath);
+            _director.OverlayUIShader = AssetDatabase.LoadAssetAtPath<Shader>(OverlayUIShaderPath);
+            _director.UnpremultiplyShader = AssetDatabase.LoadAssetAtPath<Shader>(UnpremultiplyShaderPath);
             _director.Track = (ArkansasShowcaseDirector.Soundtrack)SessionState.GetInt(TrackKey, 0);
             bool vivaldi = _director.Track == ArkansasShowcaseDirector.Soundtrack.VivaldiWinter;
             if (IncludeMusic) _director.Music = LoadMusic(vivaldi ? VivaldiMusicFolder : CustomMusicFolder);
             _mode = (ArkansasShowcaseDirector.Mode)SessionState.GetInt(ModeKey, 0);
             _director.RunMode = _mode;
             _director.WaitForRecorder = _mode == ArkansasShowcaseDirector.Mode.Record;
+            _director.SeparateOverlay = SeparateOverlays && _mode == ArkansasShowcaseDirector.Mode.Record;
             _director.TakeSegment = SessionState.GetString(SegmentKey, "");
             _director.TakeTeam = SessionState.GetInt(TakeTeamKey, 0);
             _director.TakeFieldCentric = SessionState.GetBool(FieldCentricKey, true);
@@ -256,11 +295,13 @@ namespace MoSim.EditorTools
             }
             else if (_recordingStarted && _director.IsFinished)
             {
+                if (_mode == ArkansasShowcaseDirector.Mode.Record) WriteEditTimeline(); // reads the recorder: before it stops
                 CleanupRecorder();
                 _active = false;
                 _recordingStarted = false;
                 if (_mode == ArkansasShowcaseDirector.Mode.Record)
-                    Debug.Log($"[ArkansasShowcase] Recording complete: {_outputFileBase}.mp4");
+                    Debug.Log($"[ArkansasShowcase] Recording complete: {_outputFileBase}.mp4" +
+                              (_overlaySettings != null ? $" and the overlay, {_outputFileBase}_Overlay.mov" : ""));
                 else if (_mode == ArkansasShowcaseDirector.Mode.DriveTake)
                     SaveTake(_director.CompletedTake);
                 EditorApplication.isPlaying = false;
@@ -294,14 +335,207 @@ namespace MoSim.EditorTools
             movieSettings.OutputFile = _outputFileBase;
 
             controllerSettings.AddRecorderSettings(movieSettings);
+            _movieSettings = movieSettings;
+            _overlaySettings = null;
+
+            // The overlay alone, from the director's transparent overlay texture, to its own file on the same frames.
+            if (_director.OverlayTexture != null)
+            {
+                var overlaySettings = ScriptableObject.CreateInstance<MovieRecorderSettings>();
+                overlaySettings.name = "ArkansasShowcaseOverlay";
+                overlaySettings.Enabled = true;
+                overlaySettings.EncoderSettings = new ProResEncoderSettings { Format = ProResEncoderSettings.OutputFormat.ProRes4444 };
+                overlaySettings.ImageInputSettings = new RenderTextureInputSettings { RenderTexture = _director.OverlayTexture };
+                overlaySettings.CaptureAlpha = true; // after ImageInputSettings: it switches the input's transparency on
+                overlaySettings.CaptureAudio = false;
+                overlaySettings.OutputFile = _outputFileBase + "_Overlay";
+                controllerSettings.AddRecorderSettings(overlaySettings);
+                _overlaySettings = overlaySettings;
+            }
             controllerSettings.SetRecordModeToManual();
-            controllerSettings.FrameRate = 60f;
+            controllerSettings.FrameRate = RecordFps;
             controllerSettings.FrameRatePlayback = FrameRatePlayback.Constant;
 
             _recorder = new RecorderController(controllerSettings);
             _recorder.PrepareRecording();
             _recorder.StartRecording();
-            Debug.Log($"[ArkansasShowcase] Recording started -> {_outputFileBase}.mp4");
+            _startRenderedFrame = Time.renderedFrameCount;
+            Debug.Log($"[ArkansasShowcase] Recording started -> {_outputFileBase}.mp4" +
+                      (_overlaySettings != null ? $" (overlay -> {_outputFileBase}_Overlay.mov)" : ""));
+        }
+
+        // Beside the video: its edit timeline for DaVinci Resolve, one clip per shot (see ArkansasShowcaseTimeline).
+        // The director noted the rendered frame each shot started on; the recorder knows the rendered frame it
+        // recorded first, so each cut lands on its exact frame of the video.
+        private static void WriteEditTimeline()
+        {
+            try
+            {
+                const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance |
+                                                         System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+                // Each recording's session: the rendered frame it recorded first, and how many frames it recorded.
+                (int first, int total) Session(RecorderSettings settings)
+                {
+                    if (settings == null || !(typeof(RecorderController).GetField("m_RecordingSessions", F)?.GetValue(_recorder) is System.Collections.IList sessions))
+                        return (-1, -1);
+                    var seen = new List<string>();
+                    foreach (var session in sessions)
+                    {
+                        if (!(session is RecordingSession rs) || rs.recorder == null) continue;
+                        int f = typeof(RecordingSession).GetField("m_FirstRecordedFrameCount", F)?.GetValue(rs) is int ff ? ff : -1;
+                        int n = typeof(Recorder).GetProperty("RecordedFramesCount", F)?.GetValue(rs.recorder) is int nn ? nn : -1;
+                        string name = rs.settings != null ? rs.settings.name : "?";
+                        seen.Add($"{name}: first {f}, frames {n}");
+                        if (rs.settings == settings || name == settings.name) return (f, n);
+                    }
+                    Debug.LogWarning($"[ArkansasShowcase] No recorder session for {settings.name} ({string.Join("; ", seen)})");
+                    return (-1, -1);
+                }
+
+                var (first, total) = Session(_movieSettings);
+                if (first < 0)
+                {
+                    first = _startRenderedFrame + 1;
+                    Debug.LogWarning("[ArkansasShowcase] Couldn't read the recorder's first frame; the timeline's cuts may be a frame out");
+                }
+                if (total <= 0) total = Time.renderedFrameCount - first + 1;
+
+                var clips = ArkansasShowcaseTimeline.BuildClips(_director.Cuts, first, total);
+                string video = _outputFileBase + ".mp4";
+                string title = Path.GetFileName(_outputFileBase);
+                ArkansasShowcaseTimeline.Overlay overlay = null;
+                if (_overlaySettings != null)
+                {
+                    var (overlayFirst, overlayTotal) = Session(_overlaySettings);
+                    overlay = new ArkansasShowcaseTimeline.Overlay
+                    {
+                        Path = _outputFileBase + "_Overlay.mov",
+                        Offset = overlayFirst >= 0 ? overlayFirst - first : 0, // both start on the same frame, normally 0
+                        Frames = overlayTotal > 0 ? overlayTotal : total
+                    };
+                    if (overlay.Offset != 0)
+                        Debug.Log($"[ArkansasShowcase] The overlay started {overlay.Offset} frame(s) after the picture; the timeline allows for it");
+                }
+                ArkansasShowcaseTimeline.WriteFcpxml(_outputFileBase + ".fcpxml", video, clips, total, RecordFps, AudioSettings.outputSampleRate, title, overlay);
+                ArkansasShowcaseTimeline.WriteEdl(_outputFileBase + ".edl", video, clips, RecordFps, title);
+                Debug.Log($"[ArkansasShowcase] Edit timeline for DaVinci Resolve ({clips.Count} clips, {total} frames): {_outputFileBase}.fcpxml (and .edl)");
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[ArkansasShowcase] Couldn't write the edit timeline: {e.Message}");
+            }
+        }
+
+        // ---------------------------------------------------------------- play maximized while recording
+
+        // What each Game view was set to before the recording: "instanceId|how|value;..." (how: behavior,
+        // maximizeOnPlay or window). SessionState, because entering Play Mode reloads the scripts.
+        private const string MaximizeRestoreKey = "MoSim.ArkansasShowcase.MaximizeRestore";
+        private const System.Reflection.BindingFlags AnyInstance = System.Reflection.BindingFlags.Instance |
+                                                                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        private static readonly Type GameViewType = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView");
+
+        /// <summary>
+        /// Sets every Game view to Play Maximized (the Game view's Play Focused / Play Maximized menu) for the
+        /// recording, so Unity fills the window with it when Play Mode starts and puts the layout back when it ends.
+        /// What each view was set to is kept and restored by <see cref="RestorePlayMaximized"/>.
+        /// </summary>
+        private static void SetPlayMaximized()
+        {
+            if (GameViewType == null) return;
+            try
+            {
+                var views = Resources.FindObjectsOfTypeAll(GameViewType);
+                if (views.Length == 0)
+                    views = new UnityEngine.Object[] { EditorWindow.GetWindow(GameViewType, false, null, false) };
+                var behavior = GameViewProperty("enterPlayModeBehavior");
+                var maximizeOnPlay = GameViewProperty("maximizeOnPlay");
+                var restore = new List<string>();
+                foreach (var view in views)
+                {
+                    int id = view.GetInstanceID();
+                    if (behavior != null && behavior.PropertyType.IsEnum && behavior.CanWrite)
+                    {
+                        restore.Add($"{id}|behavior|{behavior.GetValue(view)}");
+                        behavior.SetValue(view, Enum.Parse(behavior.PropertyType, "PlayMaximized"));
+                    }
+                    else if (maximizeOnPlay != null && maximizeOnPlay.PropertyType == typeof(bool) && maximizeOnPlay.CanWrite)
+                    {
+                        restore.Add($"{id}|maximizeOnPlay|{maximizeOnPlay.GetValue(view)}");
+                        maximizeOnPlay.SetValue(view, true);
+                    }
+                    else
+                    {
+                        restore.Add($"{id}|window|{((EditorWindow)view).maximized}"); // maximized by hand once playing
+                    }
+                }
+                SessionState.SetString(MaximizeRestoreKey, string.Join(";", restore));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[ArkansasShowcase] Couldn't set the Game view to Play Maximized: {e.Message}");
+            }
+        }
+
+        /// <summary>When this Unity has no Play Maximized setting to flip, maximizes the Game view by hand.</summary>
+        private static void MaximizeNowIfNeeded()
+        {
+            foreach (var (view, how, _) in SavedPlayMaximized())
+                if (how == "window" && view is EditorWindow window && !window.maximized)
+                    window.maximized = true;
+        }
+
+        /// <summary>Puts each Game view back to how it was before the recording.</summary>
+        private static void RestorePlayMaximized()
+        {
+            var saved = SavedPlayMaximized();
+            SessionState.EraseString(MaximizeRestoreKey);
+            foreach (var (view, how, value) in saved)
+            {
+                try
+                {
+                    if (how == "behavior")
+                    {
+                        var p = GameViewProperty("enterPlayModeBehavior");
+                        p?.SetValue(view, Enum.Parse(p.PropertyType, value));
+                    }
+                    else if (how == "maximizeOnPlay")
+                        GameViewProperty("maximizeOnPlay")?.SetValue(view, bool.Parse(value));
+                    else if (how == "window" && view is EditorWindow window && window.maximized != bool.Parse(value))
+                        window.maximized = bool.Parse(value);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning($"[ArkansasShowcase] Couldn't put the Game view's Play Maximized setting back: {e.Message}");
+                }
+            }
+        }
+
+        // Nearest declaration first, so a property GameView re-declares over PlayModeView's isn't ambiguous.
+        private static System.Reflection.PropertyInfo GameViewProperty(string name)
+        {
+            for (var t = GameViewType; t != null; t = t.BaseType)
+            {
+                var p = t.GetProperty(name, AnyInstance | System.Reflection.BindingFlags.DeclaredOnly);
+                if (p != null) return p;
+            }
+            return null;
+        }
+
+        private static List<(UnityEngine.Object view, string how, string value)> SavedPlayMaximized()
+        {
+            var list = new List<(UnityEngine.Object, string, string)>();
+            string saved = SessionState.GetString(MaximizeRestoreKey, "");
+            if (GameViewType == null || string.IsNullOrEmpty(saved)) return list;
+            foreach (string entry in saved.Split(';'))
+            {
+                var parts = entry.Split('|');
+                if (parts.Length != 3 || !int.TryParse(parts[0], out int id)) continue;
+                var view = EditorUtility.InstanceIDToObject(id);
+                if (view != null && GameViewType.IsInstanceOfType(view))
+                    list.Add((view, parts[1], parts[2]));
+            }
+            return list;
         }
 
         private static void CleanupRecorder()
