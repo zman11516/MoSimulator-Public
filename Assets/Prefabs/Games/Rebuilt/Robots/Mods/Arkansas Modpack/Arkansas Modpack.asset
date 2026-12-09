@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Arkansas Modpack
   m_EditorClassIdentifier: 
   modpackName: Arkansas Modpack
-  modpackVersion: 2.0.0
+  modpackVersion: 1.0.0
   authorName: 
   description: 
   thumbnail: {fileID: 0}

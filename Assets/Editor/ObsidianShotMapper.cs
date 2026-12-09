@@ -167,6 +167,7 @@ namespace MoSim.EditorTools
                 case "ramptest": result = RunAutoMap("ramptest"); break;
                 case "disabletest": result = RunAutoMap("disabletest"); break;
                 case "jointaudio": result = RunAutoMap("jointaudio"); break;
+                case "climbtest": result = RunAutoMap("climbtest"); break;
                 case "jointlock": result = SetJointLockOnDisable(new[] { "Climber Carriage", "Intake Arm" }); break;
                 case "spawnfix": result = RebuildSpawnSelectPrefabs.Repair(); break;   // 3937 / 5454 spawn select prefabs
                 case "bps": result = RunAutoMap("bps"); break;
@@ -1746,6 +1747,10 @@ namespace MoSim.EditorTools
             // "disabletest" variants: ";"-separated joint:<GameObject name>.<GenericJoint field>=v
             public string[] disableTestVariants = { "base" };
             public float disableSeconds = 3f;
+            // "climbtest" variants: ";"-separated com=x|y|z (root centre of mass, robot-local m),
+            // layer=<path substring> (puts matching robot colliders on the Robot layer for the run)
+            public string[] climbVariants = { "base" };
+            public float climbHoldSeconds = 5f;
             // pass lookup table ("passmap"): distances (m, turret to the closest pass node), one hood angle per distance,
             // landing tolerance along the aim line and sideways
             public float[] passDistances = { 3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f };
@@ -2178,6 +2183,13 @@ namespace MoSim.EditorTools
                 if (_mode == "jointaudio")
                 {
                     yield return JointAudioTest();
+                    SetKeys(false, false);
+                    Finish();
+                    yield break;
+                }
+                if (_mode == "climbtest")
+                {
+                    yield return ClimbTest();
                     SetKeys(false, false);
                     Finish();
                     yield break;
@@ -4342,6 +4354,248 @@ namespace MoSim.EditorTools
                 KeepMatchEnabled();
             }
 
+            // ---------------- climb scoring ----------------
+            /// <summary>
+            /// "climbtest": logs the alliance tower's TowerClimbScoring boxes and the field colliders near them, hangs the
+            /// robot on the low rung (drives in on the ground with the climber extended so the hook is over the rung, then
+            /// retracts) and reports every 0.25 s what TowerClimbScoring checks: a Robot-layer collider of this robot
+            /// inside validClimbCheck, DriveController.IsTouchingGround (and what each wheel touches), and the level scored.
+            /// </summary>
+            private IEnumerator ClimbTest()
+            {
+                var climbField = _rt.GetField("_deployClimb", Np);
+                var climber = _rt.GetField("climberJoint", Np)?.GetValue(_robot) as GenericJoint;
+                var drive = _robot.GetComponent<RobotFramework.Controllers.Drivetrain.DriveController>();
+                var scorer = FindObjectsByType<TowerClimbScoring>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                    .FirstOrDefault(s => s.Alliance == _robot.Alliance);
+                if (scorer == null || climbField == null || climber == null || drive == null)
+                {
+                    _fit.error = $"climb test needs TowerClimbScoring ({scorer != null}), _deployClimb ({climbField != null}), " +
+                                 $"climberJoint ({climber != null}) and DriveController ({drive != null})";
+                    yield break;
+                }
+                var tcsT = typeof(TowerClimbScoring);
+                BoxCollider ZoneBox(string f) => tcsT.GetField(f, Np)?.GetValue(scorer) as BoxCollider;
+                var valid = ZoneBox("validClimbCheck");
+                var zones = new[] { ("L1", ZoneBox("l1BumperZone")), ("L2", ZoneBox("l2BumperZone")), ("L3", ZoneBox("l3BumperZone")) };
+                var climbedF = tcsT.GetField("robotsClimbed", Np);
+                var robotsF = tcsT.GetField("robots", Np);
+                var patchesF = typeof(RobotFramework.Controllers.Drivetrain.DriveController).GetField("_contactPatches", Np);
+                int robotLayer = LayerMask.NameToLayer("Robot");
+                Transform R = _robot.transform;
+                var rootRb = _robot.GetComponent<Rigidbody>();
+                string PathOf(Transform t)
+                {
+                    var p = new List<string>();
+                    for (; t != null && t != R; t = t.parent) p.Add(t.name);
+                    p.Reverse();
+                    return string.Join("/", p);
+                }
+                Vector3 Half(BoxCollider b) => Vector3.Scale(b.size, b.transform.lossyScale) * 0.5f;
+
+                _log.AppendLine($"Climb test | {_robot.Alliance} tower scorer '{scorer.name}' at {Fmt(scorer.transform.position)}");
+                foreach (var (n, b) in new[] { ("validClimbCheck", valid) }.Concat(zones))
+                {
+                    if (b == null) { _log.AppendLine($"  {n}: missing"); continue; }
+                    _log.AppendLine($"  {n}: centre {Fmt(b.bounds.center)} half-size {Fmt(Half(b))} yaw {b.transform.eulerAngles.y:F1} | AABB {Fmt(b.bounds.min)} .. {Fmt(b.bounds.max)}");
+                }
+                if (valid == null) { _fit.error = "validClimbCheck missing"; yield break; }
+                var robotCols = _robot.GetComponentsInChildren<Collider>(true);
+                var onRobotLayer = robotCols.Where(c => c.gameObject.layer == robotLayer).ToArray();
+                _log.AppendLine($"Robot colliders on the Robot layer: {onRobotLayer.Length} of {robotCols.Length} " +
+                                $"({string.Join(", ", onRobotLayer.Select(c => PathOf(c.transform) + (c.isTrigger ? " [trigger]" : "")))})");
+                if (_robot.BumperCollider != null)
+                    _log.AppendLine($"BumperCollider AABB {Fmt(_robot.BumperCollider.bounds.min)} .. {Fmt(_robot.BumperCollider.bounds.max)}");
+                _log.AppendLine($"Root centre of mass (local) {Fmt(rootRb.centerOfMass)}, mass {rootRb.mass:F1} kg; all bodies {robotCols.Select(c => c.attachedRigidbody).Where(r => r != null).Distinct().Sum(r => r.mass):F1} kg");
+
+                // field colliders around the scoring box
+                Vector3 vc = valid.bounds.center;
+                int gp1 = LayerMask.NameToLayer("GamePiece1"), gp2 = LayerMask.NameToLayer("GamePiece2"), gpa = LayerMask.NameToLayer("GamePieceAlt");
+                var near = FindObjectsByType<Collider>(FindObjectsSortMode.None)
+                    .Where(c => c != null && c.enabled && !c.isTrigger && !c.transform.IsChildOf(R)
+                                && c.gameObject.layer != gp1 && c.gameObject.layer != gp2 && c.gameObject.layer != gpa
+                                && c.bounds.size.x < 4f && c.bounds.size.z < 4f && c.bounds.max.y > 0.05f
+                                && DistXZ(c.bounds, vc) < 2.0f)
+                    .OrderBy(c => c.bounds.center.y).ToList();
+                string FieldName(Collider c)
+                {
+                    var t = c.transform; string s = t.name;
+                    for (int k = 0; k < 3 && t.parent != null; k++) { t = t.parent; s = t.name + "/" + s; }
+                    return s;
+                }
+                _log.AppendLine($"Field colliders within 2 m of validClimbCheck: {near.Count}");
+                foreach (var c in near.Take(80))
+                    _log.AppendLine($"  {FieldName(c)} [{LayerMask.LayerToName(c.gameObject.layer)} {c.GetType().Name}] centre {Fmt(c.bounds.center)} size {Fmt(c.bounds.size)}");
+                var rungs = near.Where(c =>
+                {
+                    var s = c.bounds.size;
+                    return Mathf.Max(s.x, s.z) > 0.3f && Mathf.Min(s.x, s.z) < 0.12f && s.y < 0.12f && c.bounds.center.y > 0.45f && c.bounds.center.y < 0.95f;
+                }).OrderBy(c => DistXZ(c.bounds, vc)).ToList();
+                _log.AppendLine($"Low rung candidates: {string.Join(" | ", rungs.Select(c => $"{FieldName(c)} centre {Fmt(c.bounds.center)} size {Fmt(c.bounds.size)}"))}");
+                SaveProgress();
+                if (rungs.Count == 0) { _fit.error = "no low rung found near validClimbCheck"; yield break; }
+                var rung = rungs[0];
+                Bounds rb0 = rung.bounds;
+                Vector3 axis = rb0.size.x >= rb0.size.z ? Vector3.right : Vector3.forward;
+                float rungLen = Vector3.Dot(rb0.size, axis);
+
+                // extend the climber away from the tower and keep that pose for the teleports
+                CleanupBalls();
+                SetKeys(false, false);
+                if (!TryPickSpot(3.0f, out Vector3 freeSpot, out _)) freeSpot = new Vector3(6.6f, 0f, 0f);
+                var hookCols = climber.GetComponentsInChildren<Collider>(true)
+                    .Where(c => c.transform.parent != null && c.transform.parent.name.Contains("Part 13")).ToArray();
+                if (hookCols.Length == 0) hookCols = climber.GetComponentsInChildren<Collider>(true);
+                var restCom = rootRb.centerOfMass;
+
+                foreach (string variant in _job.climbVariants ?? new[] { "base" })
+                {
+                    var undo = new List<Action>();
+                    foreach (string raw in variant.Split(';'))
+                    {
+                        string part = raw.Trim();
+                        int eq = part.IndexOf('=');
+                        if (eq <= 0) continue;
+                        string key = part.Substring(0, eq).Trim(), v = part.Substring(eq + 1).Trim();
+                        if (key == "com")
+                        {
+                            var f = v.Split('|').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                            Vector3 old = rootRb.centerOfMass;
+                            rootRb.centerOfMass = new Vector3(f[0], f[1], f[2]);
+                            undo.Add(() => rootRb.centerOfMass = old);
+                        }
+                        else if (key == "layer")
+                        {
+                            foreach (var c in robotCols.Where(x => PathOf(x.transform).IndexOf(v, StringComparison.OrdinalIgnoreCase) >= 0))
+                            {
+                                var go = c.gameObject; int old = go.layer;
+                                go.layer = robotLayer;
+                                undo.Add(() => go.layer = old);
+                            }
+                        }
+                    }
+                    _log.AppendLine($"== {variant} (root centre of mass {Fmt(rootRb.centerOfMass)})");
+
+                    KeepMatchEnabled();
+                    climbField.SetValue(_robot, false);
+                    Teleport(new Vector3(freeSpot.x, _spawnY, freeSpot.z), 0f);
+                    for (float end = Time.time + 1.5f; Time.time < end;) { KeepMatchEnabled(); climbField.SetValue(_robot, false); yield return new WaitForFixedUpdate(); }
+                    for (float end = Time.time + 2.5f; Time.time < end;) { KeepMatchEnabled(); climbField.SetValue(_robot, true); yield return new WaitForFixedUpdate(); }
+                    for (int i = 0; i < _rbs.Length; i++)
+                    {
+                        if (_rbs[i] == null) continue;
+                        _relPos[i] = R.InverseTransformPoint(_rbs[i].transform.position);
+                        _relRot[i] = Quaternion.Inverse(R.rotation) * _rbs[i].transform.rotation;
+                    }
+                    var hookPts = hookCols.Select(c => R.InverseTransformPoint(c.bounds.center)).ToArray();
+                    float hx = hookPts.Average(p => p.x), hz = hookPts.Average(p => p.z);
+                    float hTop = hookPts.Max(p => p.y), hHalf = (hookPts.Max(p => p.x) - hookPts.Min(p => p.x)) * 0.5f;
+                    float arcCentreY = hTop - hHalf;
+                    _log.AppendLine($"  extended hook: arc centre robot-local ({hx:F3}, {arcCentreY:F3}, {hz:F3}), top box {hTop:F3}, half-width {hHalf:F3}; " +
+                                    $"on the ground that is {arcCentreY + _spawnY:F3} m world vs rung centre {rb0.center.y:F3} (top {rb0.max.y:F3})");
+
+                    // try positions along the rung, both ways round; keep the first with no robot/field overlap
+                    float bestPen = float.MaxValue, bestYaw = 0f, bestS = 0f; string bestWhat = "";
+                    var clean = new List<string>();
+                    float axisYaw = Mathf.Atan2(axis.x, axis.z) * Mathf.Rad2Deg;
+                    var solid = robotCols.Where(c => c.enabled && !c.isTrigger && !(c is WheelCollider) && c.gameObject.activeInHierarchy).ToArray();
+                    foreach (float yaw in new[] { axisYaw, axisYaw + 180f })
+                    {
+                        for (float s = -rungLen * 0.5f + 0.05f; s <= rungLen * 0.5f - 0.05f + 1e-4f; s += 0.05f)
+                        {
+                            Quaternion q = Quaternion.Euler(0f, yaw, 0f);
+                            Vector3 hookW = rb0.center + axis * s;
+                            Vector3 root = hookW - q * new Vector3(hx, 0f, hz);
+                            Teleport(new Vector3(root.x, _spawnY, root.z), yaw);
+                            float worst = 0f; string what = "";
+                            foreach (var a in solid)
+                            {
+                                Bounds ab = a.bounds;
+                                foreach (var b in near)
+                                {
+                                    if (!ab.Intersects(b.bounds)) continue;
+                                    if (a is MeshCollider ma && !ma.convex && b is MeshCollider mb && !mb.convex) continue;
+                                    if (Physics.ComputePenetration(a, a.transform.position, a.transform.rotation, b, b.transform.position, b.transform.rotation, out _, out float d) && d > worst)
+                                    { worst = d; what = $"{PathOf(a.transform)} vs {FieldName(b)}"; }
+                                }
+                            }
+                            if (worst < 0.003f) clean.Add($"yaw {yaw:F0} s {s:+0.00;-0.00}");
+                            float score = worst < 0.003f ? Mathf.Abs(s) : 10f + worst;
+                            if (score < bestPen) { bestPen = score; bestYaw = yaw; bestS = s; bestWhat = worst < 0.003f ? "clean" : $"{worst * 1000f:F0} mm: {what}"; }
+                        }
+                    }
+                    _log.AppendLine($"  clean spots: {(clean.Count > 0 ? string.Join(", ", clean) : "none")}; using yaw {bestYaw:F0} s {bestS:+0.00;-0.00} ({bestWhat})");
+                    {
+                        Quaternion q = Quaternion.Euler(0f, bestYaw, 0f);
+                        Vector3 root = rb0.center + axis * bestS - q * new Vector3(hx, 0f, hz);
+                        Teleport(new Vector3(root.x, _spawnY, root.z), bestYaw);
+                        rootRb.constraints = RigidbodyConstraints.None;
+                    }
+
+                    Vector3 p0 = R.position;
+                    float t0 = Time.time, nextSample = Time.time;
+                    var levels = new Dictionary<string, int>();
+                    string Sample(string phase)
+                    {
+                        Collider[] inBox = Physics.OverlapBox(valid.bounds.center, Half(valid), valid.transform.rotation, ~0, QueryTriggerInteraction.Collide)
+                            .Where(c => c.attachedRigidbody != null && c.attachedRigidbody.transform.IsChildOf(R)).ToArray();
+                        int seen = inBox.Count(c => c.gameObject.layer == robotLayer);
+                        string wheels = "";
+                        if (patchesF?.GetValue(drive) is Array arr)
+                        {
+                            var parts = new List<string>();
+                            foreach (var p in arr)
+                            {
+                                if (p == null) continue;
+                                var pt = p.GetType();
+                                int count = (int)pt.GetField("Count").GetValue(p);
+                                if (count == 0) { parts.Add("-"); continue; }
+                                var hits = (Array)pt.GetField("Hits").GetValue(p);
+                                var names = new HashSet<string>();
+                                for (int j = 0; j < count; j++)
+                                {
+                                    var h = hits.GetValue(j);
+                                    var col = h.GetType().GetField("collider").GetValue(h) as Collider;
+                                    names.Add(col == null ? "null" : col.transform.IsChildOf(R) ? "SELF:" + PathOf(col.transform) : col.name);
+                                }
+                                parts.Add($"{p.GetType().GetField("NormalLoad").GetValue(p):0}N[{string.Join(",", names)}]");
+                            }
+                            wheels = string.Join(" ", parts);
+                        }
+                        string level = "not scored";
+                        if (climbedF?.GetValue(scorer) is System.Collections.IDictionary dict && dict.Contains(_robot)) level = "SCORED " + dict[_robot];
+                        else if (robotsF?.GetValue(scorer) is HashSet<RebuiltRobotBase> set && set.Contains(_robot)) level = "tracked, not scored";
+                        levels[level] = levels.TryGetValue(level, out int k) ? k + 1 : 1;
+                        string bump = _robot.BumperCollider == null ? "?" : string.Join("", zones.Where(z => z.Item2 != null &&
+                            Physics.OverlapBox(z.Item2.bounds.center, Half(z.Item2), z.Item2.transform.rotation, 1 << robotLayer, QueryTriggerInteraction.Collide).Contains(_robot.BumperCollider)).Select(z => z.Item1));
+                        float hookY = R.TransformPoint(new Vector3(hx, arcCentreY, hz)).y;
+                        return $"  {phase} t {Time.time - t0:F2}: lift {(R.position.y - p0.y) * 1000f:+0;-0;0} mm, tilt {Vector3.Angle(R.up, Vector3.up):F1} deg, " +
+                               $"climber {climber.transform.localPosition.y * 1000f:F0} mm, hook arc {hookY:F3} m | in validClimbCheck: {inBox.Length} robot colliders, {seen} on Robot layer | " +
+                               $"IsTouchingGround {drive.IsTouchingGround} | wheels {wheels} | bumper zone {(bump == "" ? "none" : bump)} | {level}";
+                    }
+                    for (float end = Time.time + 1.0f; Time.time < end;)
+                    {
+                        KeepMatchEnabled(); climbField.SetValue(_robot, true);
+                        yield return new WaitForFixedUpdate();
+                        if (Time.time >= nextSample) { _log.AppendLine(Sample("extended")); nextSample += 0.25f; }
+                    }
+                    levels.Clear();
+                    for (float end = Time.time + Mathf.Max(1f, _job.climbHoldSeconds); Time.time < end;)
+                    {
+                        KeepMatchEnabled(); climbField.SetValue(_robot, false);
+                        yield return new WaitForFixedUpdate();
+                        if (Time.time >= nextSample) { _log.AppendLine(Sample("retract")); nextSample += 0.25f; }
+                    }
+                    _log.AppendLine($"  while retracted: {string.Join(", ", levels.Select(kv => $"{kv.Key} x{kv.Value}"))}");
+                    SaveProgress();
+
+                    climbField.SetValue(_robot, false);
+                    for (int k = undo.Count - 1; k >= 0; k--) undo[k]();
+                }
+                rootRb.centerOfMass = restCom;
+                KeepMatchEnabled();
+            }
+
             /// <summary>
             /// "jointaudio": moves the intake, climber and turret and reports, per GenericJoint with a movement clip,
             /// whether its AudioSource exists, plays, is virtualized by the voice limit, and at what volume.
@@ -5312,7 +5566,7 @@ namespace MoSim.EditorTools
 
             // test modes that must not overwrite the map fit file
             private static readonly HashSet<string> NoFitModes = new HashSet<string>
-            { "verify", "passverify", "hopperverify", "hopperfill", "hoppertest", "bps", "jamseed", "ramptest", "disabletest", "jointaudio", "hoodtest", "speedtest", "probe", "handoff", "study" };
+            { "verify", "passverify", "hopperverify", "hopperfill", "hoppertest", "bps", "jamseed", "ramptest", "disabletest", "jointaudio", "climbtest", "hoodtest", "speedtest", "probe", "handoff", "study" };
 
             private void SaveProgress()
             {

@@ -85,6 +85,8 @@ public class Breakaway : RebuiltTurretRobot
     // picked up on the move keeps coming in. Agitation still uses agitateRollerDivider.
     [SerializeField] private bool runIntakeWhileShooting = true;
     [SerializeField] private float shootingIntakeDivider = 1f;
+    // With no buttons held the intake rollers keep turning at this rpm, each in its own Inspector direction (0 = stopped).
+    [SerializeField] private float idleIntakeRpm = 500f;
 
     [Header("Intake Pivot Plates")]
     // Printed plates on the fixed intake (under "Intake / Model", not the arm) that turn on the arm's pivot shaft. They
@@ -847,6 +849,24 @@ public class Breakaway : RebuiltTurretRobot
         intakeRollers.Stop();
     }
 
+    // idle: every intake roller at idleIntakeRpm, keeping the direction its Inspector rpm gives it (one frame, like Stop)
+    private void IdleIntake()
+    {
+        if (idleIntakeRpm <= 0f) { HoldIntake(); return; }
+        var list = RollersField?.GetValue(intakeRollers) as System.Array;
+        if (list == null) { HoldIntake(); return; }
+        foreach (var inst in list)
+        {
+            var roller = (inst as RollerGroup.RollerInstance)?.GetInteractionRoller();
+            if (roller == null) continue;
+            float inspectorRpm = RollerRpmField != null ? (float)RollerRpmField.GetValue(roller) : 1f;
+            roller.OverrideRpm(Mathf.Sign(inspectorRpm) * idleIntakeRpm);
+        }
+    }
+
+    private static readonly System.Reflection.FieldInfo RollerRpmField =
+        typeof(InteractionRoller).GetField("rpm", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
     protected override void Feed()
     {
         // Aligned(): the feeder, kicker, belts and hopper keep running (no Stop this frame) and push fuel into the wheels
@@ -857,7 +877,7 @@ public class Breakaway : RebuiltTurretRobot
         if (OuttakeHeld) Outtake();
         else
         {
-            HoldIntake();
+            IdleIntake();
             hopperRollers.Stop();
         }
         feederRollers.Stop();

@@ -1043,7 +1043,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
-  motorSlipResponse: 0.3
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -2006,7 +2006,7 @@ Transform:
   m_GameObject: {fileID: 274018074033390789}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0.025, y: 0.3488, z: -0.076}
+  m_LocalPosition: {x: 0.025, y: 0.37, z: -0.076}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2357,7 +2357,7 @@ GameObject:
   m_Component:
   - component: {fileID: 9164165316924847692}
   - component: {fileID: 8825121928701930995}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9456,7 +9456,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2183757677971594869}
   - component: {fileID: 4485981439376871415}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (3)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10242,7 +10242,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2324244395972458565}
   - component: {fileID: 688023751485462559}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (6)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13289,11 +13289,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -13372,11 +13372,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -14641,11 +14641,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.5
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -15435,7 +15435,7 @@ GameObject:
   m_Component:
   - component: {fileID: 322110884722465186}
   - component: {fileID: 5333304611459876918}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (14)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15701,11 +15701,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -15784,11 +15784,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.5
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -17188,7 +17188,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
-  motorSlipResponse: 0.3
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -17746,7 +17746,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3406975625069003310}
   - component: {fileID: 5824892383003731331}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (4)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19160,7 +19160,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
-  motorSlipResponse: 0.3
+  motorSlipResponse: 0.01
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -19754,7 +19754,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5880220624457604356}
   - component: {fileID: 7599629322254177178}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (9)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20672,7 +20672,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7205194811291756519}
   - component: {fileID: 8207200429793029911}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (10)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20725,7 +20725,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3048617094961301713}
   - component: {fileID: 664818746030392742}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (11)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24570,11 +24570,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.5
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -24653,11 +24653,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.5
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -25601,11 +25601,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.5
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -28863,11 +28863,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.5
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -31904,7 +31904,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2891269277896274523}
   - component: {fileID: 1238051910220947508}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (15)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32136,11 +32136,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.5
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -32923,7 +32923,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6585259784161181432}
   - component: {fileID: 4047384183961496593}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (8)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34365,11 +34365,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -35185,11 +35185,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.5
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -35406,11 +35406,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.5
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -35895,7 +35895,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1999540365896530518}
   - component: {fileID: 1424091877013318858}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (7)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37346,7 +37346,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1219860549306780393}
   - component: {fileID: 4449066906057438919}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (13)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42817,7 +42817,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4253874015343267326}
   - component: {fileID: 9170747423649088241}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (5)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -43383,7 +43383,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4526187618426526049}
   - component: {fileID: 4032448563233867976}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (12)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -50382,11 +50382,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.5
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -51423,7 +51423,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
-  motorSlipResponse: 0.3
+  motorSlipResponse: 0.01
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -55461,7 +55461,7 @@ GameObject:
   m_Component:
   - component: {fileID: 369372634299925846}
   - component: {fileID: 1812225605142757844}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: collider-box (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -57058,11 +57058,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.5
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -57662,11 +57662,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -61227,7 +61227,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7638471227759224680}
   - component: {fileID: 8145532487585505678}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Box (16)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -63575,7 +63575,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
-  motorSlipResponse: 0.3
+  motorSlipResponse: 0.01
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -64383,11 +64383,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -64775,11 +64775,11 @@ MonoBehaviour:
   maxSquish: 0.5
   coreFriction: 1
   coreBounce: 0
-  rpm: 3750
+  rpm: 4000
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 20.2
-  motorSlipResponse: 0.01
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -65208,7 +65208,7 @@ MonoBehaviour:
   compressionStiffness: 500
   compressionDamping: 50
   scrubForces: 0
-  motorSlipResponse: 0.3
+  motorSlipResponse: 1
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -67302,7 +67302,7 @@ PrefabInstance:
     - target: {fileID: 4254681986852745088, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
       propertyPath: m_CenterOfMass.x
-      value: 0
+      value: 0.03
       objectReference: {fileID: 0}
     - target: {fileID: 4254681986852745088, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
@@ -67312,7 +67312,7 @@ PrefabInstance:
     - target: {fileID: 4254681986852745088, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
       propertyPath: m_CenterOfMass.z
-      value: -0.1
+      value: -0.2
       objectReference: {fileID: 0}
     - target: {fileID: 6991335835313375393, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
@@ -67581,6 +67581,10 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7705159093392549457, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
       insertIndex: -1
+      addedObject: {fileID: 5438433203279455637}
+    - targetCorrespondingSourceObject: {fileID: 7705159093392549457, guid: fac5411432a8c96498487f1fffc06c74,
+        type: 3}
+      insertIndex: -1
       addedObject: {fileID: 4111639013548710527}
     - targetCorrespondingSourceObject: {fileID: 7705159093392549457, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
@@ -67589,19 +67593,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7705159093392549457, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
       insertIndex: -1
-      addedObject: {fileID: 5438433203279455637}
-    - targetCorrespondingSourceObject: {fileID: 7705159093392549457, guid: fac5411432a8c96498487f1fffc06c74,
-        type: 3}
-      insertIndex: -1
       addedObject: {fileID: 6394627201018397888}
     - targetCorrespondingSourceObject: {fileID: 7705159093392549457, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
       insertIndex: -1
-      addedObject: {fileID: 323132968920587634}
+      addedObject: {fileID: 4753818741336493698}
     - targetCorrespondingSourceObject: {fileID: 7705159093392549457, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
       insertIndex: -1
-      addedObject: {fileID: 4753818741336493698}
+      addedObject: {fileID: 323132968920587634}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 3907796793276222132, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
@@ -67627,10 +67627,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   alliance: 0
-  useCustomDefaultSpawn: 0
+  useCustomDefaultSpawn: 1
   defaultSpawn:
-    position: {x: 0, y: 0}
-    rotation: 0
+    position: {x: 3.85, y: -3.4}
+    rotation: -90
   bumpers:
     bumperMeshes:
     - {fileID: 841558477997015657}

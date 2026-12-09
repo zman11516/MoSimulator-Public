@@ -9770,7 +9770,7 @@ Transform:
   m_GameObject: {fileID: 1298405629542489390}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.34065986, y: 0.30671826, z: 0.35932562}
+  m_LocalPosition: {x: 0.33, y: 0.307, z: 0.347}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -11123,6 +11123,12 @@ MonoBehaviour:
     Flywheel: {fileID: 0}
     Multiplier: 1
     flipped: 0
+  - IntRoller: {fileID: 7930004202525775731}
+    GenRoller: {fileID: 0}
+    PvffController: {fileID: 0}
+    Flywheel: {fileID: 0}
+    Multiplier: 1
+    flipped: 0
 --- !u!1 &1474650906489213056
 GameObject:
   m_ObjectHideFlags: 0
@@ -11321,7 +11327,7 @@ Transform:
   m_GameObject: {fileID: 1515337902809253160}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7070645, y: 0.0077394973, z: 0.70706433, w: 0.007739436}
-  m_LocalPosition: {x: -0.31419796, y: 0.056340486, z: 0.25479063}
+  m_LocalPosition: {x: -0.273, y: 0.056340486, z: 0.25479063}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -19100,18 +19106,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0d77fda6c744f14aa8a835839b87a13, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  radius: 1
+  radius: 1.2
   length: 20.70901
   useBeltMode: 0
   beltLength: 10
-  maxSquish: 1
+  maxSquish: 2
   coreFriction: 1
   coreBounce: 0
   rpm: 3000
   compressionStiffness: 500
   compressionDamping: 100
   scrubForces: 0
-  motorSlipResponse: 0.5
+  motorSlipResponse: 0.25
   frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
@@ -38848,7 +38854,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4935510908533129656}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 2
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -78201,6 +78207,16 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: -0.3061
       objectReference: {fileID: 0}
+    - target: {fileID: 3542775327778529561, guid: fac5411432a8c96498487f1fffc06c74,
+        type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3542775327778529561, guid: fac5411432a8c96498487f1fffc06c74,
+        type: 3}
+      propertyPath: m_IsTrigger
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3888925088906475285, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
       propertyPath: m_ActionEvents.Array.size
@@ -78414,6 +78430,11 @@ PrefabInstance:
     - target: {fileID: 4254681986852745088, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
       propertyPath: m_ImplicitCom
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4254681986852745088, guid: fac5411432a8c96498487f1fffc06c74,
+        type: 3}
+      propertyPath: m_ImplicitTensor
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5734830547325406276, guid: fac5411432a8c96498487f1fffc06c74,
@@ -78560,7 +78581,7 @@ PrefabInstance:
     - target: {fileID: 8555372738434930653, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
       propertyPath: mechanicalLossPercent
-      value: 2.5
+      value: 3.5
       objectReference: {fileID: 0}
     - target: {fileID: 8555372738434930653, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
@@ -78575,7 +78596,7 @@ PrefabInstance:
     - target: {fileID: 8555372738434930653, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
       propertyPath: motor.config.SupplyLimit
-      value: 80
+      value: 40
       objectReference: {fileID: 0}
     - target: {fileID: 8555372738434930653, guid: fac5411432a8c96498487f1fffc06c74,
         type: 3}
@@ -78717,7 +78738,7 @@ MonoBehaviour:
   alliance: 0
   useCustomDefaultSpawn: 1
   defaultSpawn:
-    position: {x: 3.9, y: 3.4}
+    position: {x: 4.4, y: 3.4}
     rotation: -90
   bumpers:
     bumperMeshes:
@@ -78838,7 +78859,7 @@ MonoBehaviour:
   hopperDeployedAngle: 0
   hopperPrefabAngle: -70.9
   hopperSlotTravel: 49.1
-  hopperLatchTolerance: 1
+  hopperBalanceAngle: -59.5
   hoodMaxAngle: 40
   hoodStowAngle: -25
   manualHoodAngle: 0
@@ -78852,6 +78873,7 @@ MonoBehaviour:
   agitateRollerDivider: 4
   runIntakeWhileShooting: 1
   shootingIntakeDivider: 1
+  idleIntakeRpm: 500
   pivotPlateNames: []
   pivotPlateLatchTolerance: 1.94
   bumperGuideNames:

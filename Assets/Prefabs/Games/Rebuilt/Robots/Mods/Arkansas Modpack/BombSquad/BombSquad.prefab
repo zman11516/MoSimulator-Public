@@ -24385,10 +24385,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   alliance: 0
-  useCustomDefaultSpawn: 0
+  useCustomDefaultSpawn: 1
   defaultSpawn:
-    position: {x: 0, y: 0}
-    rotation: 0
+    position: {x: 3.85, y: -3.4}
+    rotation: -90
   bumpers:
     bumperMeshes:
     - {fileID: 1187179424774268583}
@@ -24445,64 +24445,78 @@ MonoBehaviour:
     Isaturation: 0
   flywheelInterpolation:
     interpolationMap:
-    - distance: 2.5917747
-      value: 3414.242
-    - distance: 2.9560673
-      value: 3257.145
-    - distance: 3.355499
-      value: 3527.1663
-    - distance: 3.5647428
-      value: 3765.3547
-    - distance: 3.7789433
-      value: 4015.1226
-    - distance: 4.2191763
-      value: 4437.0547
+    - distance: 2.5917847
+      value: 2635
+    - distance: 2.9560783
+      value: 2814
+    - distance: 3.3555295
+      value: 3047
+    - distance: 3.5647686
+      value: 3103
+    - distance: 3.7789347
+      value: 3273
+    - distance: 4.219167
+      value: 3463
+    - distance: 4.444116
+      value: 3584
+    - distance: 4.6714807
+      value: 3532
     Distance: 0
     Output: 0
     transformOverride: {fileID: 0}
   hoodInterpolation:
     interpolationMap:
-    - distance: 2.5917747
+    - distance: 2.5917847
       value: 5.000042
-    - distance: 2.9560673
-      value: 9.000052
-    - distance: 3.355499
-      value: 10.000178
-    - distance: 3.5647428
-      value: 11.999985
-    - distance: 3.7789433
-      value: 12.98191
-    - distance: 4.2191763
+    - distance: 2.9560783
+      value: 8.999929
+    - distance: 3.3555295
+      value: 10.000154
+    - distance: 3.5647686
+      value: 11.999896
+    - distance: 3.7789347
+      value: 12.98187
+    - distance: 4.219167
+      value: 14.999831
+    - distance: 4.444116
+      value: 14.999868
+    - distance: 4.6714807
       value: 14.999868
     Distance: 0
     Output: 0
     transformOverride: {fileID: 0}
   passFlywheelInterpolation:
     interpolationMap:
-    - distance: 3.7789469
-      value: 3103.9158
-    - distance: 4.2191796
-      value: 3301.5803
-    - distance: 4.671458
-      value: 3530.6094
-    - distance: 5.132597
-      value: 3722.8992
-    - distance: 5.6004095
-      value: 4001.3123
+    - distance: 3.7789326
+      value: 2776
+    - distance: 4.2191668
+      value: 2996.2498
+    - distance: 4.671446
+      value: 3169.0273
+    - distance: 5.1325865
+      value: 3302.6838
+    - distance: 5.6004
+      value: 3406.0596
+    - distance: 10.7
+      value: 4300
     Distance: 0
     Output: 0
     transformOverride: {fileID: 0}
   passHoodInterpolation:
     interpolationMap:
-    - distance: 3.7789469
+    - distance: 3.7789326
       value: 12
-    - distance: 4.2191796
-      value: 14
-    - distance: 4.671458
-      value: 16
-    - distance: 5.132597
-      value: 17
-    - distance: 5.6004095
+    - distance: 4.2191668
+      value: 13
+    - distance: 4.671446
+      value: 13
+    - distance: 5.1325865
+      value: 13
+    - distance: 5.6004
+      value: 13
+    - distance: 5.6004
+      value: 13
+    - distance: 10.7
       value: 18
     Distance: 0
     Output: 0
@@ -24533,7 +24547,7 @@ MonoBehaviour:
   kickerMaxRpm: 2500
   kickerIdleRpm: 1000
   flywheelSign: -1
-  manualShooterRpm: 1000
+  manualShooterRpm: 2200
   passRpmMultiplier: 1.2
   shooterYawOffset: 180
   aimTolerance: 3
@@ -24907,7 +24921,7 @@ MonoBehaviour:
   compressionDamping: 50
   scrubForces: 40
   motorSlipResponse: 0.01
-  frictionCoupledToNormal: 1
+  frictionCoupledToNormal: 0
   frictionCoefficient: 3
   oppositeReaction: 1
   ignoreLayers:

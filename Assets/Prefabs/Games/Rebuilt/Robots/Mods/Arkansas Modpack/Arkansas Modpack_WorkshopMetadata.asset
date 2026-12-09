@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   modpack: {fileID: 11400000, guid: 978828a71485281449440a01359b29d6, type: 2}
   title: Arkansas Modpack
-  description: REBUILT Modpack Featuring 3937, 5454, 16
-  previewImage: {fileID: 2800000, guid: 61daf1a874a582547ba679f876d8bcae, type: 3}
+  description: 16 - Bomb Squad, 3937 - Breakaway, 5454 - Obsidian
+  previewImage: {fileID: 2800000, guid: 1485b98c9cfe7c542ab69c96d7547448, type: 3}
   tags: []
-  visibility: 1
-  publishedFileId: 3852252474
+  visibility: 0
+  publishedFileId: 3853567518
   autoBumpPatchOnBuild: 0
