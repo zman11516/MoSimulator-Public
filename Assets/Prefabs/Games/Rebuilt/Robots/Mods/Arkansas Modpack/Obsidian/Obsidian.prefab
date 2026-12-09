@@ -67627,10 +67627,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   alliance: 0
-  useCustomDefaultSpawn: 1
+  useCustomDefaultSpawn: 0
   defaultSpawn:
-    position: {x: 3.85, y: -3.4}
-    rotation: 90
+    position: {x: 0, y: 0}
+    rotation: 0
   bumpers:
     bumperMeshes:
     - {fileID: 841558477997015657}
