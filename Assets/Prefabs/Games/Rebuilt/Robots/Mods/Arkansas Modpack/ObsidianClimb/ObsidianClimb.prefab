@@ -74781,8 +74781,8 @@ MonoBehaviour:
   - {fileID: 2460064939108726978}
   - {fileID: 8967886955388939626}
   carriageTravel: 0.33
-  carriageFreeSpeed: 0.45
-  carriageClimbSpeed: 0.22
+  carriageFreeSpeed: 0.7
+  carriageClimbSpeed: 0.65
   carriageMass: 4
   hookMass: 1
   hookStroke: 0.0762
@@ -74796,10 +74796,10 @@ MonoBehaviour:
   captureAngle: 30
   minRisePerStroke: 0.1
   finalExtension: 0.06
-  settleSeconds: 0.3
+  settleSeconds: 0.08
   stabilizerSpring: 40000
   stabilizerDamper: 4000
-  squareSeconds: 1.5
+  squareSeconds: 0.5
   climberSolverIterations: 25
   deployedDriveMultiplier: 0.5
   climbToRung: 3

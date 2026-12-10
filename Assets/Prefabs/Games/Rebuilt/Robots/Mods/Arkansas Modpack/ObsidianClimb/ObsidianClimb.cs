@@ -1100,12 +1100,13 @@ public class ObsidianClimb : RebuiltTurretRobot
     //                    rung; drive slowed). Back square into a tower upright: it goes into the bumper gap, between the
     //                    hooks, and stops against the frame, which leaves the hooks right over the rung.
     //   2nd Climb press: if the low rung is under the carriage top hooks, the climb runs on its own to climbToRung (3 = L3)
-    //                    and stops there. In auto it only lifts the robot off the carpet on the carriage top hooks (L1),
-    //                    short of the fixed hooks, and a 3rd press lowers it back down (unclimb).
+    //                    and stops on the carriage top hooks on that rung. In auto it only lifts the robot off the carpet
+    //                    on the carriage top hooks (L1), short of the fixed hooks, and a 3rd press lowers it back down (unclimb).
     //                    Otherwise the climber stows.
     // Each stroke runs the elevator full up (hooks slide over the next rung and pop out above it), then full down (they
     // catch it and lift the robot until the matching hooks on the fixed stage pop over it). Carriage TOP hooks reach the
-    // next rung, carriage MID hooks hand the robot over to the fixed MID hooks 8" higher: two strokes per rung.
+    // next rung, carriage MID hooks hand the robot over to the fixed MID hooks 8" higher: two strokes per rung, finishing
+    // on the carriage TOP hooks on climbToRung (2 * climbToRung - 1 strokes).
     // While climbing, the chassis (not the climber) passes through the rungs, since its back bumper sits beneath them, and
     // a stabilizer drive stands in for the robot bracing on the tower: the centre of mass is ~0.3 m in front of the hooks,
     // so a free hang would swing it ~45 deg and send the elevator past the next rung.
@@ -1123,9 +1124,9 @@ public class ObsidianClimb : RebuiltTurretRobot
     [Tooltip("Carriage travel (m).")]
     [SerializeField] private float carriageTravel = 0.33f;
     [Tooltip("Elevator speed deploying and stowing (m/s).")]
-    [SerializeField] private float carriageFreeSpeed = 0.45f;
+    [SerializeField] private float carriageFreeSpeed = 0.7f;
     [Tooltip("Elevator speed while climbing (m/s).")]
-    [SerializeField] private float carriageClimbSpeed = 0.22f;
+    [SerializeField] private float carriageClimbSpeed = 0.65f;
     [SerializeField] private float carriageMass = 4f;
     [SerializeField] private float hookMass = 1f;
     [Tooltip("Hook slide travel (m).")]
@@ -1150,12 +1151,12 @@ public class ObsidianClimb : RebuiltTurretRobot
     [Tooltip("Elevator extension after the last stroke: lowers the robot onto the fixed hooks (m).")]
     [SerializeField] private float finalExtension = 0.06f;
     [Tooltip("Time each elevator move holds at its end before the next (s).")]
-    [SerializeField] private float settleSeconds = 0.3f;
+    [SerializeField] private float settleSeconds = 0.08f;
     [Tooltip("Upright/square drive while climbing (N m/rad, N m s/rad).")]
     [SerializeField] private float stabilizerSpring = 40000f;
     [SerializeField] private float stabilizerDamper = 4000f;
     [Tooltip("Time to turn the robot square to the rung once the first stroke has lifted it (s).")]
-    [SerializeField] private float squareSeconds = 1.5f;
+    [SerializeField] private float squareSeconds = 0.5f;
     [SerializeField] private int climberSolverIterations = 25;
     [SerializeField, Range(0f, 1f)] private float deployedDriveMultiplier = 0.5f;
     [Tooltip("Rung to finish on: 1 = low (L1), 2 = mid (L2), 3 = high (L3).")]
@@ -1393,7 +1394,7 @@ public class ObsidianClimb : RebuiltTurretRobot
         _phase = phase;
         _extTarget = Mathf.Clamp(target, 0f, carriageTravel);
         _settle = 0f;
-        if (debugClimb) Debug.Log($"[ObsidianClimb] stroke {_stroke + 1}/{2 * climbToRung} {phase}: {ClimbStatus()}");
+        if (debugClimb) Debug.Log($"[ObsidianClimb] stroke {_stroke + 1}/{2 * climbToRung - 1} {phase}: {ClimbStatus()}");
     }
 
     private void Fail(float rise)
@@ -1688,8 +1689,14 @@ public class ObsidianClimb : RebuiltTurretRobot
                 if (rise < minRisePerStroke) { Fail(rise); break; }
                 _stroke++;
                 if (_stroke == 1) SquareStabilizer();
-                // finish at climbToRung (never past the tower's top rung): the robot stops there
-                if (_stroke >= 2 * Mathf.Min(climbToRung, Mathf.Max(1, _rungs.Count))) Begin(StrokePhase.Final, finalExtension);
+                // Finish on the carriage top hooks on climbToRung (2 * rung - 1 strokes: 5 strokes for L3),
+                // without doing the extra mid-hook stroke or lowering onto the fixed hooks.
+                int targetStrokes = 2 * Mathf.Min(climbToRung, Mathf.Max(1, _rungs.Count)) - 1;
+                if (_stroke >= targetStrokes)
+                {
+                    _climb = ClimbState.Hanging;
+                    if (debugClimb) Debug.Log($"[ObsidianClimb] hanging: {ClimbStatus()}");
+                }
                 else Begin(StrokePhase.Extend, carriageTravel);
                 break;
             case StrokePhase.Final:
