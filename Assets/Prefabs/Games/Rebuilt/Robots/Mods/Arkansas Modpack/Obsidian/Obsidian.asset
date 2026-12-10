@@ -28,4 +28,16 @@ MonoBehaviour:
     - {fileID: 671105203138331571, guid: ce7cbed02c2e79e42a7fd8b290019e43, type: 3}
     - {fileID: 2088398358071591233, guid: 8cf0552e42a90bc4d98e4435003867af, type: 3}
     - {fileID: 4818991739367663309, guid: 6745fba18c5ddc44ba6b1eb303eb8a8f, type: 3}
-  alternateRobots: []
+  alternateRobots:
+  - displayName: Obsidian L3 Climb
+    robotPrefab: {fileID: 1529674973660865538, guid: a4676dc1744dbfd4f8eabcbb60b336e9,
+      type: 3}
+    mainMenuPrefab: {fileID: 8719667882694306124, guid: bce2b11a01aa707469a583e308c09b6f,
+      type: 3}
+    spawnSelectionPrefab: {fileID: 8218212959559077793, guid: 880da24f79a329940ac2e27ca7a2117e,
+      type: 3}
+    preloadGamePiece: {fileID: 0}
+    tutorialCards:
+    - {fileID: 671105203138331571, guid: f2d3705bd74644f9afb57311246c5eac, type: 3}
+    - {fileID: 2088398358071591233, guid: 8cf0552e42a90bc4d98e4435003867af, type: 3}
+    - {fileID: 4818991739367663309, guid: 6745fba18c5ddc44ba6b1eb303eb8a8f, type: 3}
